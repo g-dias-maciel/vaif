@@ -20,7 +20,12 @@
         <div>
             <h1 style="margin:0;">{{ $invoice->number }}</h1>
             <p class="meta" style="margin-top:6px;">
-                {{ $invoice->prospect?->name ?? '—' }} · {{ $invoice->periodLabel() }}
+                @if ($invoice->prospect)
+                    <a href="{{ route('finance.clients.show', ['prospect' => $invoice->prospect, 'return_to' => url()->full()]) }}">{{ $invoice->prospect->name }}</a>
+                @else
+                    —
+                @endif
+                · {{ $invoice->periodLabel() }}
             </p>
         </div>
         <div class="fin-actions">

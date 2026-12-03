@@ -435,6 +435,150 @@ class FinanceOverviewTest extends TestCase
             ->assertRedirect($returnTo);
     }
 
+    public function test_client_financial_profile_shows_metrics_history_and_months(): void
+    {
+        $contract = $this->prospect->contracts()->create([
+            'plan' => ProspectContract::PLAN_TWELVE_MONTHS,
+            'monthly_value_cents' => 150_000,
+            'total_value_cents' => 1_800_000,
+            'start_date' => now()->subMonths(6)->toDateString(),
+            'status' => ProspectContract::STATUS_ACTIVE,
+            'billing_mode' => 'pix',
+            'payment_method' => 'pix',
+            'billing_day' => 8,
+            'next_invoice_at' => now()->addMonth()->toDateString(),
+        ]);
+
+        foreach ([5, 4, 3, 2, 1] as $offset) {
+            $month = now()->startOfMonth()->subMonths($offset);
+
+            $invoice = BillingInvoice::create([
+                'number' => 'INV-TEST-'.$offset,
+                'contract_id' => $contract->id,
+                'prospect_id' => $this->prospect->id,
+                'period_start' => $month->toDateString(),
+                'period_end' => $month->copy()->endOfMonth()->toDateString(),
+                'issue_date' => $month->toDateString(),
+                'due_date' => $month->copy()->day(8)->toDateString(),
+                'amount_cents' => 150_000,
+                'paid_cents' => 150_000,
+                'status' => BillingInvoice::STATUS_PAID,
+                'payment_method' => BillingInvoice::METHOD_PIX,
+            ]);
+
+            BillingPayment::create([
+                'invoice_id' => $invoice->id,
+                'contract_id' => $contract->id,
+                'prospect_id' => $this->prospect->id,
+                'amount_cents' => 150_000,
+                'method' => BillingPayment::METHOD_PIX,
+                'paid_at' => $month->copy()->day(10)->toDateString(),
+                'reference' => 'Pagamento '.$offset,
+                'source' => BillingPayment::SOURCE_MANUAL,
+            ]);
+        }
+
+        BillingInvoice::create([
+            'number' => 'INV-TEST-OVERDUE',
+            'contract_id' => $contract->id,
+            'prospect_id' => $this->prospect->id,
+            'period_start' => now()->startOfMonth()->toDateString(),
+            'period_end' => now()->endOfMonth()->toDateString(),
+            'issue_date' => now()->startOfMonth()->toDateString(),
+            'due_date' => now()->subDay()->toDateString(),
+            'amount_cents' => 150_000,
+            'paid_cents' => 0,
+            'status' => BillingInvoice::STATUS_SENT,
+            'payment_method' => BillingInvoice::METHOD_PIX,
+        ]);
+
+        $this->actingAs($this->staff)
+            ->get(route('finance.clients.show', $this->prospect))
+            ->assertOk()
+            ->assertSee('Total recebido')
+            ->assertSee('R$ 7.500,00')
+            ->assertSee('R$ 9.000,00')
+            ->assertSee('R$ 1.500,00')
+            ->assertSee('Tempo conosco')
+            ->assertSee('6 meses')
+            ->assertSee('Últimos 12 meses')
+            ->assertSee('Pagamento 5')
+            ->assertSee('INV-TEST-5')
+            ->assertSee('1 cobrança(s) atrasada(s)');
+    }
+
+    public function test_month_and_contracts_link_to_the_client_profile(): void
+    {
+        BillingInvoice::create([
+            'number' => 'INV-LINK-TEST',
+            'prospect_id' => $this->prospect->id,
+            'period_start' => now()->startOfMonth()->toDateString(),
+            'period_end' => now()->endOfMonth()->toDateString(),
+            'issue_date' => now()->toDateString(),
+            'due_date' => now()->addDays(5)->toDateString(),
+            'amount_cents' => 100_000,
+            'paid_cents' => 0,
+            'status' => BillingInvoice::STATUS_SENT,
+            'payment_method' => BillingInvoice::METHOD_PIX,
+        ]);
+
+        $this->actingAs($this->staff)
+            ->get(route('finance.months', ['month' => now()->format('Y-m')]))
+            ->assertOk()
+            ->assertSee('/finance/clients/'.$this->prospect->id, false);
+
+        $this->actingAs($this->staff)
+            ->get(route('finance.clients'))
+            ->assertOk()
+            ->assertSee('/finance/clients/'.$this->prospect->id, false);
+    }
+
+    public function test_client_profile_bulk_remind_sends_overdue_messages(): void
+    {
+        Storage::fake('local');
+
+        Http::fake([
+            '*contacts/check-exists*' => Http::response(['numberExists' => true, 'chatId' => '5511999990000@c.us']),
+            '*api/sendText*' => Http::response(['ok' => true]),
+        ]);
+
+        $invoice = BillingInvoice::create([
+            'number' => 'INV-TEST-REMIND',
+            'prospect_id' => $this->prospect->id,
+            'period_start' => now()->subMonth()->startOfMonth()->toDateString(),
+            'period_end' => now()->subMonth()->endOfMonth()->toDateString(),
+            'issue_date' => now()->subMonth()->toDateString(),
+            'due_date' => now()->subMonth()->day(8)->toDateString(),
+            'amount_cents' => 150_000,
+            'paid_cents' => 0,
+            'status' => BillingInvoice::STATUS_SENT,
+            'payment_method' => BillingInvoice::METHOD_PIX,
+        ]);
+
+        $returnTo = '/finance/clients/'.$this->prospect->id;
+
+        $this->actingAs($this->staff)
+            ->post(route('finance.clients.remind', $this->prospect), ['return_to' => $returnTo])
+            ->assertRedirect($returnTo);
+
+        $this->assertSame(1, $invoice->fresh()->reminder_count);
+        $this->assertSame(BillingInvoice::DELIVERY_SENT, $invoice->fresh()->delivery_status);
+    }
+
+    public function test_client_profile_is_staff_only(): void
+    {
+        $sales = User::create([
+            'name' => 'Vendas Cliente',
+            'email' => 'sales-client@vaif.test',
+            'password' => 'password-123',
+            'role' => User::ROLE_SALES,
+        ]);
+
+        $this->actingAs($sales)
+            ->get(route('finance.clients.show', $this->prospect))
+            ->assertForbidden();
+    }
+
     private function draftInvoice(): BillingInvoice
     {
         $invoice = BillingInvoice::create([

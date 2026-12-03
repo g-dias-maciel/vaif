@@ -112,7 +112,13 @@
                     @foreach ($entries as $entry)
                         <tr>
                             <td>{{ $entry['date']?->format('d/m/Y') ?? '—' }}</td>
-                            <td><strong>{{ $entry['client'] }}</strong></td>
+                            <td>
+                                @if (! empty($entry['prospect_id']))
+                                    <a href="{{ route('finance.clients.show', ['prospect' => $entry['prospect_id'], 'return_to' => url()->full()]) }}"><strong>{{ $entry['client'] }}</strong></a>
+                                @else
+                                    <strong>{{ $entry['client'] }}</strong>
+                                @endif
+                            </td>
                             <td>
                                 @if ($entry['invoice'])
                                     <a href="{{ route('finance.invoices.show', ['invoice' => $entry['invoice'], 'return_to' => url()->full()]) }}"><strong>{{ $entry['reference'] }}</strong></a>

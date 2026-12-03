@@ -12,6 +12,7 @@ use App\Http\Controllers\ContentController;
 use App\Http\Controllers\ConversationAuditController;
 use App\Http\Controllers\CopilotController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Finance\ClientController as FinanceClientController;
 use App\Http\Controllers\Finance\ContractController as FinanceContractController;
 use App\Http\Controllers\Finance\DashboardController as FinanceDashboardController;
 use App\Http\Controllers\Finance\DistributionController as FinanceDistributionController;
@@ -220,6 +221,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:staff')->prefix('finance')->name('finance.')->group(function () {
         Route::get('/', [FinanceDashboardController::class, 'index'])->name('dashboard');
         Route::get('/clients', [FinanceDashboardController::class, 'clients'])->name('clients');
+        Route::get('/clients/{prospect}', [FinanceClientController::class, 'show'])->name('clients.show');
+        Route::post('/clients/{prospect}/remind', [FinanceClientController::class, 'remind'])->name('clients.remind');
         Route::get('/months', [FinanceMonthlyController::class, 'index'])->name('months');
         Route::post('/months/distribution', [FinanceDistributionController::class, 'store'])->name('months.distribution');
 

@@ -205,6 +205,25 @@ class Prospect extends Model
         return $this->status === self::STATUS_ARCHIVED;
     }
 
+    public function statusLabel(): string
+    {
+        return match ($this->status) {
+            self::STATUS_ACTIVE => 'Ativo',
+            self::STATUS_BACKLOG => 'Backlog',
+            self::STATUS_ARCHIVED => 'Arquivado',
+            default => ucfirst((string) $this->status),
+        };
+    }
+
+    public function statusTone(): string
+    {
+        return match ($this->status) {
+            self::STATUS_ACTIVE => 'ok',
+            self::STATUS_BACKLOG => 'pending',
+            default => 'muted',
+        };
+    }
+
     /**
      * Revenue band used to route the offer:
      * full service >= R$75k, retainer >= R$15k, 697 >= R$4k, nurture below.

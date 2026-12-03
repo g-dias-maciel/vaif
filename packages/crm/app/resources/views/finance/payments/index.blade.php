@@ -140,7 +140,13 @@
                 @foreach ($payments as $payment)
                     <tr>
                         <td>{{ $payment->paid_at?->format('d/m/Y') }}</td>
-                        <td>{{ $payment->prospect?->name ?? '—' }}</td>
+                        <td>
+                            @if ($payment->prospect)
+                                <a href="{{ route('finance.clients.show', ['prospect' => $payment->prospect, 'return_to' => url()->full()]) }}">{{ $payment->prospect->name }}</a>
+                            @else
+                                —
+                            @endif
+                        </td>
                         <td>{{ $payment->methodLabel() }}</td>
                         <td>{{ $payment->sourceLabel() }}</td>
                         <td>

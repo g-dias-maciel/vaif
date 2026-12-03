@@ -59,7 +59,7 @@
                     @php($contract = $prospect->activeContract)
                     <tr>
                         <td>
-                            <strong>{{ $prospect->name }}</strong>
+                            <a href="{{ route('finance.clients.show', ['prospect' => $prospect, 'return_to' => url()->full()]) }}"><strong>{{ $prospect->name }}</strong></a>
                             @if ($prospect->artist)
                                 <div class="sales-sub">Artista: {{ $prospect->artist->name }} · {{ $prospect->artist->status }}</div>
                             @endif
