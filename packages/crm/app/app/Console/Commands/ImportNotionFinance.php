@@ -564,10 +564,16 @@ class ImportNotionFinance extends Command
             ->unique(fn (Carbon $month) => $month->format('Y-m'));
 
         foreach ($months as $month) {
-            FinanceMonth::firstOrCreate(
-                ['month' => $month->toDateString()],
-                ['saved_cents' => 0],
-            );
+            $exists = FinanceMonth::query()
+                ->whereDate('month', $month->toDateString())
+                ->exists();
+
+            if (! $exists) {
+                FinanceMonth::create([
+                    'month' => $month->toDateString(),
+                    'saved_cents' => 0,
+                ]);
+            }
         }
     }
 

@@ -111,13 +111,13 @@ class NotionFinanceImportTest extends TestCase
         $this->assertSame(5_000, $canva->amount_cents);
         $this->assertSame(BillingExpense::CATEGORY_SOFTWARE, $canva->category);
         $this->assertSame(BillingExpense::STATUS_PAID, $canva->status);
-        $this->assertSame(now()->startOfMonth()->toDateString(), $canva->competence_month->toDateString());
+        $this->assertSame('2026-11-01', $canva->competence_month->toDateString());
         $this->assertSame(1, $canva->created_by);
 
         $facebook = BillingExpense::where('notion_page_id', 'saida-facebook')->firstOrFail();
         $this->assertSame(BillingExpense::CATEGORY_ADS, $facebook->category);
         $this->assertSame(20_000, $facebook->amount_cents);
-        $this->assertSame(now()->startOfMonth()->endOfMonth()->toDateString(), $facebook->due_date->toDateString());
+        $this->assertSame('2026-11-30', $facebook->due_date->toDateString());
 
         $this->assertDatabaseMissing('billing_expenses', ['notion_page_id' => 'saida-zero']);
         $this->assertDatabaseMissing('billing_invoices', ['external_ref' => 'notion:entrada:entrada-zero']);
