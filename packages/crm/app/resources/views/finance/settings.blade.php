@@ -76,7 +76,7 @@
         <label class="full">
             Mensagem de envio da fatura (WhatsApp)
             <textarea name="invoice_whatsapp_message" rows="6">{{ old('invoice_whatsapp_message', $setting->invoice_whatsapp_message ?: \App\Models\BillingSetting::DEFAULT_INVOICE_MESSAGE) }}</textarea>
-            <span class="fin-mini">Variáveis: {primeiro_nome}, {cliente}, {numero}, {periodo}, {vencimento}, {valor}, {link}, {notas}, {pix}</span>
+            <span class="fin-mini">Variáveis: {primeiro_nome}, {cliente}, {numero}, {periodo}, {periodo_inicio}, {periodo_fim}, {vencimento}, {valor}, {link}, {notas}, {pix}</span>
         </label>
 
         <label class="full">

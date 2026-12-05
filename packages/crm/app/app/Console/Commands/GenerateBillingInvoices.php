@@ -37,14 +37,10 @@ class GenerateBillingInvoices extends Command
             ? Carbon::parse((string) $this->option('date'))->startOfDay()
             : now()->startOfDay();
 
-        $leadDays = BillingSetting::current()->invoiceLeadDays();
-        $limit = $asOf->copy()->addDays($leadDays);
-
         $query = ProspectContract::query()
             ->where('status', ProspectContract::STATUS_ACTIVE)
             ->where('billing_mode', 'pix')
             ->whereNotNull('next_invoice_at')
-            ->whereDate('next_invoice_at', '<=', $limit->toDateString())
             ->with('prospect');
 
         if ($contractId = $this->option('contract')) {
