@@ -120,6 +120,7 @@
             Plano
             <select name="plan">
                 <option value="mensal" @selected(old('plan', 'semestral') === 'mensal')>Mensal — R$ 3.250</option>
+                <option value="monthly_2k" @selected(old('plan') === 'monthly_2k')>Mensal 2K — R$ 2.000</option>
                 <option value="semestral" @selected(old('plan', 'semestral') === 'semestral')>Semestral — R$ 1.800</option>
                 <option value="twelve_months" @selected(old('plan') === 'twelve_months')>12 meses — R$ 1.500</option>
                 <option value="full_service" @selected(old('plan') === 'full_service')>Full service — R$ 15.000</option>
@@ -138,8 +139,9 @@
         </label>
 
         <label>
-            Dia de cobrança
+            Dia de vencimento
             <input type="number" min="1" max="31" name="billing_day" value="{{ old('billing_day', 10) }}">
+            <span class="meta">O período começa no dia de início do contrato.</span>
         </label>
 
         <label>

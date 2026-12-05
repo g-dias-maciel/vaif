@@ -163,7 +163,7 @@ class ProspectHandoffService
             'status' => ProspectContract::STATUS_ACTIVE,
             'signed_at' => now(),
             'billing_day' => $billingDay,
-            'next_invoice_at' => $start->copy()->addMonthNoOverflow()->toDateString(),
+            'next_invoice_at' => $start->toDateString(),
         ]);
 
         $tasks = [

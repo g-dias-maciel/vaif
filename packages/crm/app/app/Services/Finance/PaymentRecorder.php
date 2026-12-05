@@ -142,7 +142,9 @@ class PaymentRecorder
         $next = $contract->next_charge_at;
 
         if ($next === null || $next->copy()->startOfDay()->lte($paidAt)) {
-            $contract->next_charge_at = $paidAt->copy()->addMonthNoOverflow();
+            $current = $next ?? $paidAt->copy()->startOfDay();
+
+            $contract->next_charge_at = $contract->nextPeriodStart($current->copy()->startOfMonth());
             $contract->save();
         }
     }

@@ -21,6 +21,7 @@ class ContractController extends Controller
 {
     private const PLANS = [
         ProspectContract::PLAN_MENSAL,
+        ProspectContract::PLAN_MONTHLY_2K,
         ProspectContract::PLAN_SEMESTRAL,
         ProspectContract::PLAN_TWELVE_MONTHS,
         ProspectContract::PLAN_FULL_SERVICE,
@@ -178,8 +179,8 @@ class ContractController extends Controller
         $status = (string) $data['status'];
         $start = \Carbon\Carbon::parse($data['start_date'])->startOfDay();
 
-        $nextInvoice = $data['next_invoice_at'] ?? null;
-        $nextCharge = $data['next_charge_at'] ?? null;
+        $nextInvoice = ProspectContract::alignBillingDate($data['next_invoice_at'] ?? null, $start);
+        $nextCharge = ProspectContract::alignBillingDate($data['next_charge_at'] ?? null, $start);
 
         if ($status !== ProspectContract::STATUS_ACTIVE) {
             $nextInvoice = null;
@@ -187,7 +188,7 @@ class ContractController extends Controller
         } elseif ($billingMode === 'card') {
             $nextInvoice = null;
             $nextCharge = $nextCharge ?: ($start->copy()->startOfDay()->gte(now()->startOfDay())
-                ? $start->copy()->addMonthNoOverflow()->toDateString()
+                ? $start->copy()
                 : null);
         } elseif ($plan === ProspectContract::PLAN_MEMBERS_AREA) {
             // One-off 697: no recurring invoice unless staff sets a date.
@@ -196,9 +197,10 @@ class ContractController extends Controller
         } else {
             // Do not create months of retroactive invoices for an existing
             // client: if the start date is in the past, wait for staff to set
-            // the next open billing date.
+            // the next open billing date. Any date is aligned to the contract
+            // start day.
             $nextInvoice = $nextInvoice ?: ($start->copy()->startOfDay()->gte(now()->startOfDay())
-                ? $start->toDateString()
+                ? $start->copy()
                 : null);
             $nextCharge = null;
         }
@@ -213,8 +215,8 @@ class ContractController extends Controller
             'status' => $status,
             'signed_at' => $data['signed_at'] ?? ($status === ProspectContract::STATUS_ACTIVE ? now() : null),
             'billing_day' => $data['billing_day'] ?? null,
-            'next_invoice_at' => $nextInvoice,
-            'next_charge_at' => $nextCharge,
+            'next_invoice_at' => $nextInvoice?->toDateString(),
+            'next_charge_at' => $nextCharge?->toDateString(),
             'billing_mode' => $billingMode,
             'payment_method' => $data['payment_method'] ?? ($billingMode === 'card' ? 'credit_card' : 'pix'),
             'mercado_pago_preapproval_id' => $data['mercado_pago_preapproval_id'] ?? $current?->mercado_pago_preapproval_id,

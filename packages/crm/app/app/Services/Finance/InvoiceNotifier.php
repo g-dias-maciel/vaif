@@ -133,6 +133,8 @@ class InvoiceNotifier
             '{cliente}' => $name,
             '{numero}' => (string) $invoice->number,
             '{periodo}' => $invoice->periodLabel(),
+            '{periodo_inicio}' => $invoice->period_start?->format('d/m/Y') ?? '—',
+            '{periodo_fim}' => $invoice->period_end?->format('d/m/Y') ?? '—',
             '{vencimento}' => $invoice->due_date?->format('d/m/Y') ?? '—',
             '{valor}' => 'R$ '.number_format($invoice->balanceCents() / 100, 2, ',', '.'),
             '{link}' => $this->pdf->publicUrl($invoice),

@@ -39,10 +39,28 @@ Clicking a month opens `/finance/months?month=YYYY-MM` with three tabs:
 No card data is stored. The old Mercado Pago ID fields remain in the database
 but are hidden from the contract form.
 
+## Plans and billing cycle
+
+All recurring plans use the **contract start day** as the billing anchor. A
+contract started on **Dec 2** bills:
+
+- Dec 2 → Jan 2 (first period)
+- Jan 2 → Feb 2 (renewal)
+- Feb 2 → Mar 2, and so on.
+
+`next_invoice_at` is always the next renewal date. `billing_day` is only the
+invoice due date; it does not change the period. The same anchor is used for
+card `next_charge_at`.
+
+Available plans: `mensal`, `monthly_2k` (Mensal 2K — R$ 2.000), `semestral`,
+`twelve_months`, `full_service`, `members_area`. The prices in the form labels
+are defaults; the actual monthly value is stored on the contract.
+
 ## Invoice lifecycle
 
-1. `finance:generate-invoices` finds PIX contracts where
-   `next_invoice_at − invoice_lead_days <= today` (default **3 days**).
+1. `finance:generate-invoices` finds PIX contracts whose next period starts
+   within `invoice_lead_days` (default **3 days**). The period start is the
+   contract start day in that month.
 2. The invoice is created as **`draft`** with items, subtotal, discount and the
    due date on the contract's `billing_day`.
 3. A digest e-mail goes to `billing_settings.invoice_approval_email` (or
@@ -80,7 +98,8 @@ e.g. `INV-2026-0001`. The document renders `#INV-2026-0001`.
   - `invoice_whatsapp_message`
   - `dunning_whatsapp_message`
   - variables: `{primeiro_nome}`, `{cliente}`, `{numero}`, `{periodo}`,
-    `{vencimento}`, `{valor}`, `{link}`, `{notas}`, `{pix}`.
+    `{periodo_inicio}`, `{periodo_fim}`, `{vencimento}`, `{valor}`, `{link}`,
+    `{notas}`, `{pix}`.
 
 The old n8n **Create Invoice** workflow is no longer used. Google Docs/Drive are
 also out of the path.

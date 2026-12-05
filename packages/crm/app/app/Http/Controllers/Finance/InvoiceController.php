@@ -79,17 +79,31 @@ class InvoiceController extends Controller
             }
         }
 
-        $start = $month->isCurrentMonth() ? now()->startOfDay() : $month->copy();
+        $periodStart = $month->copy()->startOfMonth();
+        $periodEnd = $month->copy()->endOfMonth();
+
+        if ($selected !== null && ! $selected->isMembersArea()) {
+            $periodStart = $selected->periodStartFor($month);
+            $periodEnd = $selected->nextPeriodStart($periodStart);
+        }
+
+        $issueDate = $month->isCurrentMonth() ? now()->startOfDay() : $periodStart->copy();
+        $dueDate = $issueDate->copy();
+
+        if ($selected !== null && $selected->billing_day) {
+            $due = $periodStart->copy()->day(min((int) $selected->billing_day, $periodStart->daysInMonth));
+            $dueDate = $due->lt($periodStart) ? $periodStart->copy() : $due;
+        }
 
         return view('finance.invoices.form', [
             'contracts' => $contracts,
             'prospects' => $prospects,
             'selected' => $selected,
             'invoice' => new BillingInvoice([
-                'period_start' => $month->copy()->startOfMonth()->toDateString(),
-                'period_end' => $month->copy()->endOfMonth()->toDateString(),
-                'issue_date' => $start->toDateString(),
-                'due_date' => $start->toDateString(),
+                'period_start' => $periodStart->toDateString(),
+                'period_end' => $periodEnd->toDateString(),
+                'issue_date' => $issueDate->toDateString(),
+                'due_date' => $dueDate->toDateString(),
                 'status' => BillingInvoice::STATUS_DRAFT,
                 'payment_method' => BillingInvoice::METHOD_PIX,
                 'discount_cents' => 0,

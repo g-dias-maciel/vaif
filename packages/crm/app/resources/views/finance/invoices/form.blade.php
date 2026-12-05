@@ -9,6 +9,7 @@
     $fallbackBack = $editing ? route('finance.invoices.show', $invoice) : route('finance.invoices.index');
     $backUrl = \App\Support\FinanceNavigation::backUrl(request('return_to'), $fallbackBack);
     $navMonth = $invoice->period_start ?? now();
+    $formMonth = $invoice->period_start ? $invoice->period_start->copy()->startOfMonth() : now()->startOfMonth();
 @endphp
 @include('finance.partials.nav', ['active' => 'invoices', 'navMonth' => $navMonth, 'backUrl' => $backUrl])
 @include('finance.partials.breadcrumbs', ['items' => [
@@ -74,10 +75,16 @@
             <select name="contract_id" id="contractSelect">
                 <option value="">Sem contrato — cobrança avulsa</option>
                 @foreach ($contracts as $contract)
+                    @php
+                        $contractPeriodStart = $contract->isMembersArea() ? $formMonth->copy() : $contract->periodStartFor($formMonth);
+                        $contractPeriodEnd = $contract->isMembersArea() ? $contractPeriodStart->copy() : $contract->nextPeriodStart($contractPeriodStart);
+                    @endphp
                     <option value="{{ $contract->id }}"
                         data-prospect="{{ $contract->prospect_id }}"
                         data-amount="{{ number_format($contract->monthly_value_cents / 100, 2, '.', '') }}"
                         data-description="Plano {{ $contract->planLabel() }}"
+                        data-period-start="{{ $contractPeriodStart->toDateString() }}"
+                        data-period-end="{{ $contractPeriodEnd->toDateString() }}"
                         @selected(old('contract_id', $selected?->id) === $contract->id)>
                         {{ $contract->prospect?->name }} — {{ $contract->planLabel() }} — R$ {{ number_format($contract->monthly_value_cents / 100, 2, ',', '.') }}
                     </option>
@@ -116,12 +123,12 @@
 
         <label>
             Período — início
-            <input type="date" name="period_start" value="{{ old('period_start', $invoice->period_start?->toDateString()) }}" required>
+            <input type="date" name="period_start" id="periodStart" value="{{ old('period_start', $invoice->period_start?->toDateString()) }}" required>
         </label>
 
         <label>
             Período — fim
-            <input type="date" name="period_end" value="{{ old('period_end', $invoice->period_end?->toDateString()) }}" required>
+            <input type="date" name="period_end" id="periodEnd" value="{{ old('period_end', $invoice->period_end?->toDateString()) }}" required>
         </label>
 
         <div class="full">

@@ -70,15 +70,16 @@
 
         <label>
             Plano
-            <select name="plan">
+            <select name="plan" id="planSelect">
                 @foreach ([
-                    'mensal' => 'Mensal — R$ 3.250',
-                    'semestral' => 'Semestral — R$ 1.800',
-                    'twelve_months' => '12 meses — R$ 1.500',
-                    'full_service' => 'Full service — R$ 15.000',
-                    'members_area' => '697 — Área de membros',
-                ] as $value => $label)
-                    <option value="{{ $value }}" @selected(old('plan', $contract->plan) === $value)>{{ $label }}</option>
+                    'mensal' => ['Mensal — R$ 3.250', '3250'],
+                    'monthly_2k' => ['Mensal 2K — R$ 2.000', '2000'],
+                    'semestral' => ['Semestral — R$ 1.800', '1800'],
+                    'twelve_months' => ['12 meses — R$ 1.500', '1500'],
+                    'full_service' => ['Full service — R$ 15.000', '15000'],
+                    'members_area' => ['697 — Área de membros', '0'],
+                ] as $value => [$label, $defaultMonthly])
+                    <option value="{{ $value }}" data-monthly="{{ $defaultMonthly }}" @selected(old('plan', $contract->plan) === $value)>{{ $label }}</option>
                 @endforeach
             </select>
         </label>
@@ -94,7 +95,7 @@
 
         <label>
             Valor mensal (R$)
-            <input type="number" step="0.01" min="0" name="monthly_value" value="{{ $monthly }}">
+            <input type="number" step="0.01" min="0" name="monthly_value" id="monthlyInput" value="{{ $monthly }}">
         </label>
 
         <label>
@@ -113,8 +114,9 @@
         </label>
 
         <label>
-            Dia de cobrança
+            Dia de vencimento
             <input type="number" min="1" max="31" name="billing_day" value="{{ old('billing_day', $contract->billing_day ?? 10) }}">
+            <span class="fin-mini">O período começa no dia de início do contrato.</span>
         </label>
 
         <label>
@@ -142,11 +144,13 @@
         <label>
             Próxima cobrança PIX
             <input type="date" name="next_invoice_at" value="{{ old('next_invoice_at', $contract->next_invoice_at?->toDateString()) }}">
+            <span class="fin-mini">Ajustada para o dia de início do contrato.</span>
         </label>
 
         <label>
             Próxima cobrança no cartão
             <input type="date" name="next_charge_at" value="{{ old('next_charge_at', $contract->next_charge_at?->toDateString()) }}">
+            <span class="fin-mini">Ajustada para o dia de início do contrato.</span>
         </label>
 
         <label class="full">
@@ -174,4 +178,21 @@
         </div>
     </form>
 </div>
+
+<script>
+    (function () {
+        var plan = document.getElementById('planSelect');
+        var monthly = document.getElementById('monthlyInput');
+
+        if (!plan || !monthly) return;
+
+        plan.addEventListener('change', function () {
+            var amount = plan.options[plan.selectedIndex]?.dataset?.monthly;
+
+            if (amount && (!monthly.value || monthly.value === '0' || monthly.value === '0.00')) {
+                monthly.value = amount;
+            }
+        });
+    })();
+</script>
 @endsection

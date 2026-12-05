@@ -193,7 +193,10 @@ class FinanceOverviewTest extends TestCase
 
         Http::assertSent(fn ($request) => str_contains($request->url(), '/api/sendText')
             && str_contains((string) $request['text'], 'Cliente')
-            && str_contains((string) $request['text'], 'http'));
+            && str_contains((string) $request['text'], 'http')
+            && str_contains((string) $request['text'], 'período de')
+            && str_contains((string) $request['text'], $invoice->period_start->format('d/m/Y'))
+            && str_contains((string) $request['text'], $invoice->period_end->format('d/m/Y')));
     }
 
     public function test_staff_can_edit_a_draft_invoice_with_multiple_items(): void

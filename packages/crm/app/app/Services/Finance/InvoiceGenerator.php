@@ -36,13 +36,18 @@ class InvoiceGenerator
             return null;
         }
 
-        $leadDays = $ignoreLead ? 0 : BillingSetting::current()->invoiceLeadDays();
+        $periodStart = $contract->periodStartFor($next)->startOfDay();
 
-        if (! $ignoreLead && $next->copy()->subDays($leadDays)->startOfDay()->gt($asOf)) {
+        if ($contract->end_date !== null && $periodStart->gte($contract->end_date->copy()->startOfDay())) {
             return null;
         }
 
-        $periodStart = $next->copy()->startOfDay();
+        $leadDays = $ignoreLead ? 0 : BillingSetting::current()->invoiceLeadDays();
+
+        if (! $ignoreLead && $periodStart->copy()->subDays($leadDays)->gt($asOf)) {
+            return null;
+        }
+
         $amount = $contract->isMembersArea()
             ? $contract->total_value_cents
             : $contract->monthly_value_cents;
@@ -53,11 +58,16 @@ class InvoiceGenerator
 
         $periodEnd = $contract->isMembersArea()
             ? $periodStart->copy()
-            : $periodStart->copy()->addMonthNoOverflow()->subDay();
+            : $contract->nextPeriodStart($periodStart);
 
+        // Match by month, not exact day: legacy invoices used the 1st of the
+        // month while new periods are anchored to the contract start day.
         $existing = BillingInvoice::query()
             ->where('contract_id', $contract->id)
-            ->whereDate('period_start', $periodStart->toDateString())
+            ->whereBetween('period_start', [
+                $periodStart->copy()->startOfMonth()->toDateString(),
+                $periodStart->copy()->endOfMonth()->toDateString(),
+            ])
             ->first();
 
         if ($existing !== null) {
@@ -134,9 +144,9 @@ class InvoiceGenerator
             return;
         }
 
-        $next = $periodStart->copy()->addMonthNoOverflow();
+        $next = $contract->nextPeriodStart($periodStart);
 
-        if ($contract->end_date !== null && $next->gt($contract->end_date->copy()->startOfDay())) {
+        if ($contract->end_date !== null && $next->gte($contract->end_date->copy()->startOfDay())) {
             $next = null;
         }
 

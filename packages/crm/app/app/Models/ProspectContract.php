@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -17,6 +18,8 @@ class ProspectContract extends Model
     use HasUuids;
 
     public const PLAN_MENSAL = 'mensal';
+
+    public const PLAN_MONTHLY_2K = 'monthly_2k';
 
     public const PLAN_SEMESTRAL = 'semestral';
 
@@ -137,10 +140,47 @@ class ProspectContract extends Model
         return $this->isCard() ? $this->next_charge_at : $this->next_invoice_at;
     }
 
+    /**
+     * Billing periods are anchored to the day the contract started. A contract
+     * started on Dec 2 bills Dec 2 → Jan 2, then Jan 2 → Feb 2, and so on.
+     */
+    public function billingAnchorDay(): int
+    {
+        return (int) ($this->start_date?->day ?? $this->billing_day ?? 1);
+    }
+
+    public function periodStartFor(Carbon $date): Carbon
+    {
+        $day = min($this->billingAnchorDay(), $date->daysInMonth);
+
+        return $date->copy()->startOfMonth()->day($day);
+    }
+
+    public function nextPeriodStart(Carbon $periodStart): Carbon
+    {
+        $nextMonth = $periodStart->copy()->startOfMonth()->addMonthNoOverflow();
+
+        return $nextMonth->day(min($this->billingAnchorDay(), $nextMonth->daysInMonth));
+    }
+
+    public static function alignBillingDate(?string $date, Carbon $start): ?Carbon
+    {
+        if (blank($date)) {
+            return null;
+        }
+
+        $parsed = Carbon::parse($date);
+
+        return $parsed->copy()
+            ->startOfMonth()
+            ->day(min((int) $start->day, $parsed->daysInMonth));
+    }
+
     public function planLabel(): string
     {
         return match ($this->plan) {
             self::PLAN_MENSAL => 'Mensal',
+            self::PLAN_MONTHLY_2K => 'Mensal 2K',
             self::PLAN_SEMESTRAL => 'Semestral',
             self::PLAN_TWELVE_MONTHS => '12 meses',
             self::PLAN_FULL_SERVICE => 'Full service',

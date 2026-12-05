@@ -21,7 +21,7 @@ class HandoffRequest extends FormRequest
         return [
             'plan' => [
                 'required',
-                Rule::in(['mensal', 'semestral', 'twelve_months', 'full_service', 'members_area']),
+                Rule::in(['mensal', 'monthly_2k', 'semestral', 'twelve_months', 'full_service', 'members_area']),
             ],
             'monthly_value' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'start_date' => ['required', 'date'],
