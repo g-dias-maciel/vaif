@@ -118,19 +118,19 @@
 
         <label>
             Plano
-            <select name="plan">
-                <option value="mensal" @selected(old('plan', 'semestral') === 'mensal')>Mensal — R$ 3.250</option>
-                <option value="monthly_2k" @selected(old('plan') === 'monthly_2k')>Mensal 2K — R$ 2.000</option>
-                <option value="semestral" @selected(old('plan', 'semestral') === 'semestral')>Semestral — R$ 1.800</option>
-                <option value="twelve_months" @selected(old('plan') === 'twelve_months')>12 meses — R$ 1.500</option>
-                <option value="full_service" @selected(old('plan') === 'full_service')>Full service — R$ 15.000</option>
-                <option value="members_area" @selected(old('plan') === 'members_area')>697 — Área de membros</option>
+            <select name="plan" id="handoffPlan">
+                <option value="mensal" data-monthly="3250" @selected(old('plan', 'semestral') === 'mensal')>Mensal — R$ 3.250</option>
+                <option value="monthly_2k" data-monthly="2000" @selected(old('plan') === 'monthly_2k')>Mensal 2K — R$ 2.000</option>
+                <option value="semestral" data-monthly="1800" @selected(old('plan', 'semestral') === 'semestral')>Semestral — R$ 1.800</option>
+                <option value="twelve_months" data-monthly="1500" @selected(old('plan') === 'twelve_months')>12 meses — R$ 1.500</option>
+                <option value="full_service" data-monthly="15000" @selected(old('plan') === 'full_service')>Full service — R$ 15.000</option>
+                <option value="members_area" data-monthly="0" @selected(old('plan') === 'members_area')>697 — Área de membros</option>
             </select>
         </label>
 
         <label>
             Valor mensal (R$)
-            <input type="number" step="0.01" min="0" name="monthly_value" value="{{ old('monthly_value', 1800) }}">
+            <input type="number" step="0.01" min="0" name="monthly_value" id="handoffMonthly" value="{{ old('monthly_value', 1800) }}">
         </label>
 
         <label>
@@ -283,4 +283,25 @@
         </table>
     @endif
 </div>
+
+<script>
+    (function () {
+        var plan = document.getElementById('handoffPlan');
+        var monthly = document.getElementById('handoffMonthly');
+
+        if (!plan || !monthly) return;
+
+        monthly.addEventListener('input', function () {
+            monthly.dataset.touched = '1';
+        });
+
+        plan.addEventListener('change', function () {
+            var amount = plan.options[plan.selectedIndex]?.dataset?.monthly;
+
+            if (amount && monthly.dataset.touched !== '1') {
+                monthly.value = amount;
+            }
+        });
+    })();
+</script>
 @endsection
