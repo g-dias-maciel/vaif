@@ -459,6 +459,41 @@ class ProspectController extends Controller
             ->with('status', 'Lead '.$name.' excluído.');
     }
 
+    public function assign(Request $request, Prospect $prospect): RedirectResponse
+    {
+        Gate::authorize('reassign', Prospect::class);
+
+        $data = $request->validate([
+            'owner_id' => ['nullable', 'integer', 'exists:users,id'],
+        ]);
+
+        $ownerId = $data['owner_id'] ?? null;
+        $ownerName = null;
+
+        if ($ownerId !== null) {
+            $owner = User::whereKey($ownerId)
+                ->whereIn('role', [User::ROLE_SALES, User::ROLE_STAFF])
+                ->first();
+
+            if (! $owner) {
+                return back()->with('error', 'Responsável inválido.');
+            }
+
+            $ownerName = $owner->name;
+        }
+
+        $prospect->update(['owner_id' => $ownerId]);
+
+        $prospect->activities()->create([
+            'user_id' => $request->user()->id,
+            'type' => ProspectActivity::TYPE_NOTE,
+            'title' => $ownerName ? 'Atribuído a '.$ownerName : 'Responsável removido',
+            'completed_at' => now(),
+        ]);
+
+        return back()->with('status', $ownerName ? 'Atribuído a '.$ownerName.'.' : 'Responsável removido.');
+    }
+
     public function handoff(
         HandoffRequest $request,
         Prospect $prospect,

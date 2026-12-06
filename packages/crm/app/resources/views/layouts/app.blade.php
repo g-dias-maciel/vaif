@@ -419,6 +419,8 @@
             stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
         }
         .btn--icon:hover { color: var(--danger); border-color: var(--danger); background: transparent; opacity: 1; }
+        .btn--icon.btn--icon-neutral:hover { color: var(--gold); border-color: var(--gold); background: transparent; opacity: 1; }
+        .btn--icon.btn--icon-ok:hover { color: #4ade80; border-color: #4ade80; background: transparent; opacity: 1; }
         .btn--icon.is-active { color: var(--gold); border-color: var(--gold); }
         .btn--icon.is-active:hover { color: var(--gold); border-color: var(--gold); background: rgba(212,176,76,0.10); }
         .btn--whatsapp { background: #25D366; color: #0A0A0A; border: none; text-align: center; }

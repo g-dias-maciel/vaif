@@ -214,6 +214,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/prospects/{prospect}/check-chat', [ProspectController::class, 'checkChat'])->name('prospects.check-chat');
         Route::get('/prospects/{prospect}/draft', [ProspectController::class, 'draft'])->name('prospects.draft');
         Route::delete('/prospects/{prospect}', [ProspectController::class, 'destroy'])->name('prospects.destroy');
+        Route::post('/prospects/{prospect}/assign', [ProspectController::class, 'assign'])->name('prospects.assign');
         Route::post('/prospects/{prospect}/handoff', [ProspectController::class, 'handoff'])->name('prospects.handoff');
 
         Route::get('/backlog', [BacklogController::class, 'index'])->name('backlog');

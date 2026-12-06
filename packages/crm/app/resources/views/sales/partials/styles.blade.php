@@ -74,4 +74,11 @@
         border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px;
     }
     .kanban-empty { color: var(--muted); text-align: center; font-size: .8rem; padding: 8px 0; }
+    .assign-form { margin: 0; }
+    .assign-select {
+        background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--ink);
+        font-family: 'Montserrat', sans-serif; font-size: .7rem; padding: 3px 6px; max-width: 150px;
+    }
+    .assign-select:focus { outline: none; border-color: var(--gold); }
+    .assign-owner { color: var(--muted); font-size: .72rem; }
 </style>

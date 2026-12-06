@@ -39,6 +39,48 @@ class SalesPagesTest extends TestCase
             ->assertDontSee('MRR contratado');
     }
 
+    public function test_staff_can_assign_a_lead_to_a_user(): void
+    {
+        $staff = User::create([
+            'name' => 'Staff',
+            'email' => 'staff-assign@vaif.test',
+            'password' => 'password-123',
+            'role' => User::ROLE_STAFF,
+        ]);
+        $rep = User::create([
+            'name' => 'Rep',
+            'email' => 'rep-assign@vaif.test',
+            'password' => 'password-123',
+            'role' => User::ROLE_SALES,
+        ]);
+
+        $lead = Prospect::create([
+            'name' => 'Lead Atribuível',
+            'whatsapp_e164' => '+5511999990700',
+            'status' => Prospect::STATUS_ACTIVE,
+            'stage_key' => 'novo',
+        ]);
+
+        $this->actingAs($staff)
+            ->post(route('sales.prospects.assign', $lead), ['owner_id' => $rep->id])
+            ->assertRedirect();
+
+        $this->assertSame($rep->id, $lead->fresh()->owner_id);
+        $this->assertDatabaseHas('prospect_activities', [
+            'prospect_id' => $lead->id,
+            'title' => 'Atribuído a Rep',
+        ]);
+    }
+
+    public function test_sales_cannot_reassign_leads(): void
+    {
+        [$active, $backlog] = $this->seedPipeline();
+
+        $this->actingAs($this->sales)
+            ->post(route('sales.prospects.assign', $active), ['owner_id' => $this->sales->id])
+            ->assertForbidden();
+    }
+
     public function test_pipeline_kanban_renders_open_stage_columns(): void
     {
         $this->seedPipeline();

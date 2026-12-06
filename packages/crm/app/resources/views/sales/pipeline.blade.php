@@ -14,15 +14,15 @@
             <p class="meta" style="margin-top:6px;">{{ $prospects->count() }} lead(s) neste filtro.</p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-            <a href="{{ route('sales.prospects.create') }}" class="btn">Novo prospect</a>
-            <a href="{{ route('sales.backlog') }}" class="btn btn--ghost">Ver reativação</a>
-            <a href="{{ route('sales.dashboard') }}" class="btn btn--ghost">Cockpit</a>
+            <a href="{{ route('sales.prospects.create') }}" class="btn btn--icon btn--icon-neutral" title="Novo prospect" aria-label="Novo prospect"><x-icon name="plus" /></a>
+            <a href="{{ route('sales.backlog') }}" class="btn btn--icon btn--icon-neutral" title="Ver reativação" aria-label="Ver reativação"><x-icon name="rotate" /></a>
+            <a href="{{ route('sales.dashboard') }}" class="btn btn--icon btn--icon-neutral" title="Cockpit" aria-label="Cockpit"><x-icon name="chart" /></a>
         </div>
     </div>
 
     <div style="display:flex; gap:8px; margin-bottom:14px;">
-        <a href="{{ route('sales.pipeline', array_merge(request()->except('view'), ['view' => 'kanban'])) }}" class="btn btn--small {{ $view === 'kanban' ? '' : 'btn--ghost' }}">Quadro geral</a>
-        <a href="{{ route('sales.pipeline', array_merge(request()->except('view'), ['view' => 'list'])) }}" class="btn btn--small {{ $view === 'list' ? '' : 'btn--ghost' }}">Lista</a>
+        <a href="{{ route('sales.pipeline', array_merge(request()->except('view'), ['view' => 'kanban'])) }}" class="btn btn--icon btn--icon-neutral {{ $view === 'kanban' ? 'is-active' : '' }}" title="Quadro geral" aria-label="Quadro geral"><x-icon name="grid" /></a>
+        <a href="{{ route('sales.pipeline', array_merge(request()->except('view'), ['view' => 'list'])) }}" class="btn btn--icon btn--icon-neutral {{ $view === 'list' ? 'is-active' : '' }}" title="Lista" aria-label="Lista"><x-icon name="list" /></a>
     </div>
 
     <form method="get" data-auto-filter action="{{ route('sales.pipeline') }}" class="sales-toolbar">
@@ -93,7 +93,6 @@
                                 <div class="kanban-card-meta">
                                     {{ $prospect->revenueLabel() }}
                                     <span class="kanban-dot">·</span> score {{ $prospect->score }}
-                                    <span class="kanban-dot">·</span> {{ $prospect->owner?->name ?? 'sem dono' }}
                                 </div>
                                 <div class="kanban-card-sub">
                                     {{ $prospect->displayPhone() }}
@@ -102,6 +101,9 @@
                                 @if ($chip)
                                     <span class="kanban-time">{{ $chip }}</span>
                                 @endif
+                                <div style="margin-top:8px;">
+                                    @include('sales.partials.assign', ['prospect' => $prospect])
+                                </div>
                             </div>
                         @endforeach
 

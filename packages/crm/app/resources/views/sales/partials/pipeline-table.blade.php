@@ -28,7 +28,9 @@
                     <td>@include('sales.partials.band', ['prospect' => $prospect])</td>
                     <td>{{ $prospect->revenueLabel() }}</td>
                     <td>{{ $prospect->stage?->label_pt ?? '—' }}</td>
-                    <td>{{ $prospect->owner?->name ?? '—' }}</td>
+                    <td>
+                        @include('sales.partials.assign', ['prospect' => $prospect])
+                    </td>
                     <td>{{ $prospect->next_action_at?->format('d/m H:i') ?? '—' }}</td>
                     <td>{{ $prospect->updated_at?->format('d/m/Y H:i') ?? '—' }}</td>
                 </tr>

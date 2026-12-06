@@ -22,20 +22,20 @@
                 · {{ $prospect->source }}
             </p>
         </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
             @if ($prospect->whatsappUrl())
-                <a href="{{ $prospect->whatsappUrl() }}" target="_blank" rel="noopener noreferrer" class="btn">WhatsApp</a>
+                <a href="{{ $prospect->whatsappUrl() }}" target="_blank" rel="noopener noreferrer" class="btn btn--icon btn--icon-neutral" title="WhatsApp" aria-label="WhatsApp"><x-icon name="phone" /></a>
             @endif
             @if ($prospect->instagramUrl())
-                <a href="{{ $prospect->instagramUrl() }}" target="_blank" rel="noopener noreferrer" class="btn btn--ghost">Instagram</a>
+                <a href="{{ $prospect->instagramUrl() }}" target="_blank" rel="noopener noreferrer" class="btn btn--icon btn--icon-neutral" title="Instagram" aria-label="Instagram"><x-icon name="instagram" /></a>
             @endif
-            <a href="{{ route('sales.prospects.edit', $prospect) }}" class="btn btn--ghost">Editar</a>
+            <a href="{{ route('sales.prospects.edit', $prospect) }}" class="btn btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
             @can('delete', $prospect)
                 @if (! $prospect->isClient())
-                    <form method="post" action="{{ route('sales.prospects.destroy', $prospect) }}" onsubmit="return confirm('Excluir este lead? Esta ação não pode ser desfeita. Clientes e registros financeiros não são excluídos.');">
+                    <form method="post" action="{{ route('sales.prospects.destroy', $prospect) }}" onsubmit="return confirm('Excluir este lead? Esta ação não pode ser desfeita. Clientes e registros financeiros não são excluídos.');" style="margin:0;">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn--ghost" style="color:#fca5a5;border-color:rgba(252,165,165,.45);">Excluir</button>
+                        <button type="submit" class="btn btn--icon" title="Excluir" aria-label="Excluir"><x-icon name="trash" /></button>
                     </form>
                 @endif
             @endcan
@@ -70,8 +70,8 @@
             <div class="value">{{ $prospect->admin_hours_day ?? '—' }}</div>
         </div>
         <div>
-            <div class="label">Dono</div>
-            <div class="value">{{ $prospect->owner?->name ?? 'Não atribuído' }}</div>
+            <div class="label">Responsável</div>
+            <div class="value">@include('sales.partials.assign', ['prospect' => $prospect])</div>
         </div>
         <div>
             <div class="label">Campanha</div>
