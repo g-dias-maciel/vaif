@@ -142,6 +142,8 @@ class Prospect extends Model
         'hidden_loss_cents' => 'integer',
         'potential_revenue_cents' => 'integer',
         'score' => 'integer',
+        'stage_key' => StageKey::class,
+        'call_outcome' => CallOutcome::class,
         'booked_call_at' => 'datetime',
         'call_outcome_at' => 'datetime',
         'reminded_at' => 'datetime',
@@ -295,9 +297,7 @@ class Prospect extends Model
 
     public function callOutcomeLabel(): ?string
     {
-        return $this->call_outcome !== null
-            ? CallOutcome::tryFrom($this->call_outcome)?->label()
-            : null;
+        return $this->call_outcome?->label();
     }
 
     public function firstName(): string
@@ -324,7 +324,7 @@ class Prospect extends Model
      */
     public function isClient(): bool
     {
-        if ($this->stage_key === StageKey::Ganho->value) {
+        if ($this->stage_key === StageKey::Ganho) {
             return true;
         }
 
@@ -348,7 +348,7 @@ class Prospect extends Model
     {
         return $this->artist_id === null
             && $this->handoff_at === null
-            && in_array($this->stage_key, [StageKey::Proposta->value, StageKey::Ganho->value], true);
+            && in_array($this->stage_key, [StageKey::Proposta, StageKey::Ganho], true);
     }
 
     public function clientPlanLabel(): ?string
@@ -375,7 +375,7 @@ class Prospect extends Model
 
     public function isNoShow(): bool
     {
-        return $this->call_outcome === self::CALL_OUTCOME_NO_SHOW;
+        return $this->call_outcome === CallOutcome::NoShow;
     }
 
     /**

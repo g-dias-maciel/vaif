@@ -138,7 +138,7 @@ class SalesProspectWorkspaceTest extends TestCase
 
         $prospect = $this->prospect->fresh();
 
-        $this->assertSame('qualificado', $prospect->stage_key);
+        $this->assertSame('qualificado', $prospect->stage_key?->value);
         $this->assertNotNull($prospect->next_action_at);
 
         $this->assertDatabaseHas('prospect_activities', [
@@ -155,7 +155,7 @@ class SalesProspectWorkspaceTest extends TestCase
             ])
             ->assertSessionHasErrors('lost_reason');
 
-        $this->assertSame('novo', $this->prospect->fresh()->stage_key);
+        $this->assertSame('novo', $this->prospect->fresh()->stage_key?->value);
     }
 
     public function test_a_lead_can_be_marked_adquirido_directly(): void
@@ -166,7 +166,7 @@ class SalesProspectWorkspaceTest extends TestCase
             ])
             ->assertRedirect();
 
-        $this->assertSame('ganho', $this->prospect->fresh()->stage_key);
+        $this->assertSame('ganho', $this->prospect->fresh()->stage_key?->value);
     }
 
     public function test_sales_can_create_a_manual_prospect(): void
@@ -186,7 +186,7 @@ class SalesProspectWorkspaceTest extends TestCase
         $created = Prospect::where('whatsapp_e164', '+5511988887777')->firstOrFail();
 
         $this->assertSame(Prospect::STATUS_ACTIVE, $created->status);
-        $this->assertSame('novo', $created->stage_key);
+        $this->assertSame('novo', $created->stage_key?->value);
         $this->assertSame($this->sales->id, $created->owner_id);
         $this->assertSame(1_500_000, $created->revenue_monthly_cents);
         $this->assertSame(Prospect::BAND_RETAINER, $created->revenue_band);

@@ -23,7 +23,7 @@ class StageTransitionerTest extends TestCase
         $this->assertTrue(app(StageTransitioner::class)->move($prospect, StageKey::Nutricao));
 
         $prospect->refresh();
-        $this->assertSame('nutricao', $prospect->stage_key);
+        $this->assertSame('nutricao', $prospect->stage_key?->value);
         $this->assertTrue($prospect->next_action_at->isSameDay(now()->addDays(30)));
     }
 
@@ -34,7 +34,7 @@ class StageTransitionerTest extends TestCase
         app(StageTransitioner::class)->move($prospect, StageKey::CallAgendada);
 
         $prospect->refresh();
-        $this->assertSame('call_agendada', $prospect->stage_key);
+        $this->assertSame('call_agendada', $prospect->stage_key?->value);
         $this->assertNotNull($prospect->booked_call_at);
     }
 
@@ -53,7 +53,7 @@ class StageTransitionerTest extends TestCase
         app(StageTransitioner::class)->move($prospect, StageKey::Perdido, 'sem fit');
 
         $prospect->refresh();
-        $this->assertSame('perdido', $prospect->stage_key);
+        $this->assertSame('perdido', $prospect->stage_key?->value);
         $this->assertSame('sem fit', $prospect->lost_reason);
         $this->assertNull($prospect->next_action_at);
     }

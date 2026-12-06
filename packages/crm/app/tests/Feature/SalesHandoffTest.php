@@ -56,7 +56,7 @@ class SalesHandoffTest extends TestCase
 
         $this->prospect->refresh();
 
-        $this->assertSame('ganho', $this->prospect->stage_key);
+        $this->assertSame('ganho', $this->prospect->stage_key?->value);
         $this->assertNotNull($this->prospect->artist_id);
         $this->assertNotNull($this->prospect->handoff_at);
 
@@ -108,7 +108,7 @@ class SalesHandoffTest extends TestCase
 
         $this->prospect->refresh();
 
-        $this->assertSame('ganho', $this->prospect->stage_key);
+        $this->assertSame('ganho', $this->prospect->stage_key?->value);
         $this->assertNull($this->prospect->artist_id);
         $this->assertNotNull($this->prospect->handoff_at);
         $this->assertSame(0, Artist::count());
@@ -136,7 +136,7 @@ class SalesHandoffTest extends TestCase
             ->post(route('sales.prospects.handoff', $this->prospect), $this->retainerPayload())
             ->assertSessionHasErrors('handoff');
 
-        $this->assertSame('proposta', $this->prospect->fresh()->stage_key);
+        $this->assertSame('proposta', $this->prospect->fresh()->stage_key?->value);
         $this->assertSame(0, Artist::count());
     }
 
@@ -165,7 +165,7 @@ class SalesHandoffTest extends TestCase
             ->assertSessionHasErrors('artist_email');
 
         $this->assertSame(0, Artist::count());
-        $this->assertSame('proposta', $this->prospect->fresh()->stage_key);
+        $this->assertSame('proposta', $this->prospect->fresh()->stage_key?->value);
     }
 
     public function test_handoff_rolls_back_when_the_artist_email_is_already_taken(): void
@@ -182,7 +182,7 @@ class SalesHandoffTest extends TestCase
             ->assertSessionHasErrors('artist_email');
 
         $this->assertSame(0, Artist::count());
-        $this->assertSame('proposta', $this->prospect->fresh()->stage_key);
+        $this->assertSame('proposta', $this->prospect->fresh()->stage_key?->value);
         Mail::assertNothingSent();
     }
 

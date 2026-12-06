@@ -29,7 +29,7 @@ class StageTransitioner
     ): bool {
         $from = $prospect->stage_key;
 
-        if ($from === $to->value) {
+        if ($from === $to) {
             return false;
         }
 
@@ -72,8 +72,13 @@ class StageTransitioner
 
         $prospect->update($attributes);
 
-        $fromLabel = ProspectStage::whereKey($from)->value('label_pt') ?? ($from ?? '—');
-        $toLabel = ProspectStage::whereKey($to->value)->value('label_pt') ?? $to->value;
+        $fromValue = $from?->value;
+        $toValue = $to->value;
+
+        $fromLabel = $fromValue !== null
+            ? (ProspectStage::whereKey($fromValue)->value('label_pt') ?? $fromValue)
+            : '—';
+        $toLabel = ProspectStage::whereKey($toValue)->value('label_pt') ?? $toValue;
 
         $prospect->activities()->create([
             'user_id' => $actor?->id,
@@ -81,8 +86,8 @@ class StageTransitioner
             'title' => 'Estágio: '.$fromLabel.' → '.$toLabel,
             'body' => $note,
             'metadata' => [
-                'from' => $from,
-                'to' => $to->value,
+                'from' => $fromValue,
+                'to' => $toValue,
                 'lost_reason' => $lostReason,
             ],
             'completed_at' => now(),

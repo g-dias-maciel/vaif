@@ -37,7 +37,7 @@ class SalesIngestTest extends TestCase
         $prospect = Prospect::where('whatsapp_e164', '+5511977776666')->firstOrFail();
 
         $this->assertTrue($prospect->isActive());
-        $this->assertSame('novo', $prospect->stage_key);
+        $this->assertSame('novo', $prospect->stage_key?->value);
         $this->assertSame(1_200_000, $prospect->revenue_monthly_cents);
         $this->assertSame(Prospect::BAND_ENTRY, $prospect->revenue_band);
         $this->assertSame('meta', $prospect->utm_source);
@@ -84,7 +84,7 @@ class SalesIngestTest extends TestCase
 
         $this->assertSame('Artista Atualizado', $prospect->name);
         $this->assertSame(2_000_000, $prospect->revenue_monthly_cents);
-        $this->assertSame('proposta', $prospect->stage_key);
+        $this->assertSame('proposta', $prospect->stage_key?->value);
         $this->assertSame($owner->id, $prospect->owner_id);
         $this->assertSame('manter esta nota', $prospect->notes);
         $this->assertSame(1, Prospect::count());
@@ -166,7 +166,7 @@ class SalesIngestTest extends TestCase
 
         $prospect = Prospect::where('whatsapp_e164', '+5511977776666')->firstOrFail();
 
-        $this->assertSame('call_agendada', $prospect->stage_key);
+        $this->assertSame('call_agendada', $prospect->stage_key?->value);
         $this->assertNotNull($prospect->booked_call_at);
         $this->assertSame(
             '2026-10-15 14:00:00',
@@ -204,7 +204,7 @@ class SalesIngestTest extends TestCase
 
         $prospect->refresh();
 
-        $this->assertSame('call_agendada', $prospect->stage_key);
+        $this->assertSame('call_agendada', $prospect->stage_key?->value);
         $this->assertSame('2026-10-16 10:00:00', $prospect->booked_call_at->format('Y-m-d H:i:s'));
         $this->assertSame($owner->id, $prospect->owner_id);
         $this->assertSame('manter esta nota', $prospect->notes);
@@ -225,7 +225,7 @@ class SalesIngestTest extends TestCase
 
         $prospect->refresh();
 
-        $this->assertSame('proposta', $prospect->stage_key);
+        $this->assertSame('proposta', $prospect->stage_key?->value);
         $this->assertSame('2026-10-17 17:00:00', $prospect->booked_call_at->format('Y-m-d H:i:s'));
     }
 

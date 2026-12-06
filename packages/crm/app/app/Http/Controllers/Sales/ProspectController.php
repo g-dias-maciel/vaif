@@ -79,7 +79,7 @@ class ProspectController extends Controller
             ->filter(fn (ProspectStage $stage) => $stage->is_open || $stage->is_won)
             ->sortBy(fn (ProspectStage $stage) => ($stage->is_won ? 1 : 0) * 1000 + $stage->sort_order)
             ->values();
-        $grouped = $prospects->groupBy('stage_key');
+        $grouped = $prospects->groupBy(fn (Prospect $p) => $p->stage_key?->value);
 
         return view('sales.pipeline', compact(
             'prospects',

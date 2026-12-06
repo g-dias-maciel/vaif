@@ -84,7 +84,7 @@
                             @endphp
                             <div class="kanban-card" draggable="true"
                                  data-id="{{ $prospect->id }}"
-                                 data-stage="{{ $prospect->stage_key }}"
+                                 data-stage="{{ $prospect->stage_key?->value }}"
                                  data-url="{{ route('sales.prospects.stage', $prospect) }}">
                                 <div class="kanban-card-top">
                                     <a href="{{ route('sales.prospects.show', $prospect) }}" class="kanban-card-name">{{ $prospect->name }}</a>

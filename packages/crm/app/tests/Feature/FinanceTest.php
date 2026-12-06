@@ -299,7 +299,7 @@ class FinanceTest extends TestCase
 
         $this->assertSame($artist->id, $this->prospect->fresh()->artist_id);
         $this->assertSame($artist->id, $contract->artist_id);
-        $this->assertSame('ganho', $this->prospect->fresh()->stage_key);
+        $this->assertSame('ganho', $this->prospect->fresh()->stage_key?->value);
     }
 
     public function test_staff_can_create_a_manual_invoice_and_open_its_receipt(): void

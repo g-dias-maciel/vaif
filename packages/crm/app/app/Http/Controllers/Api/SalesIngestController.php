@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\StageKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Sales\IngestProspectRequest;
 use App\Models\Campaign;
@@ -181,7 +182,7 @@ class SalesIngestController extends Controller
 
             // A freshly booked call moves the prospect forward, but never
             // regresses a stage that is already past `call_agendada`.
-            if (in_array($prospect->stage_key, ['novo', 'qualificado'], true)) {
+            if (in_array($prospect->stage_key, [StageKey::Novo, StageKey::Qualificado], true)) {
                 $prospect->stage_key = 'call_agendada';
             }
         }

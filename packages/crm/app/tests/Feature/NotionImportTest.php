@@ -73,7 +73,7 @@ class NotionImportTest extends TestCase
         $ana = Prospect::where('whatsapp_e164', '+5511900000001')->firstOrFail();
 
         $this->assertTrue($ana->isActive());
-        $this->assertSame('ganho', $ana->stage_key);
+        $this->assertSame('ganho', $ana->stage_key?->value);
         $this->assertNotNull($ana->artist_id);
         $this->assertNotNull($ana->handoff_at);
         $this->assertNull($ana->next_action_at);
@@ -112,7 +112,7 @@ class NotionImportTest extends TestCase
 
         $promoted = $existing->fresh();
         $this->assertTrue($promoted->isActive());
-        $this->assertSame('ganho', $promoted->stage_key);
+        $this->assertSame('ganho', $promoted->stage_key?->value);
         $this->assertSame($sales->id, $promoted->owner_id);
         $this->assertSame('nota preservada', $promoted->notes);
         $this->assertNotNull($promoted->artist_id);

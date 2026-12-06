@@ -109,7 +109,7 @@
             @csrf
             <select name="stage_key">
                 @foreach ($stages as $stage)
-                    <option value="{{ $stage->key }}" @selected($prospect->stage_key === $stage->key)>{{ $stage->label_pt }}</option>
+                    <option value="{{ $stage->key }}" @selected($prospect->stage_key?->value === $stage->key)>{{ $stage->label_pt }}</option>
                 @endforeach
             </select>
             <input type="text" name="lost_reason" value="{{ old('lost_reason') }}" placeholder="Motivo (obrigatório para perdido)">
