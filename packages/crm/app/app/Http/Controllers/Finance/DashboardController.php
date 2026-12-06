@@ -10,6 +10,7 @@ use App\Models\BillingInvoice;
 use App\Models\BillingPayment;
 use App\Models\Prospect;
 use App\Models\ProspectContract;
+use App\Queries\Finance\ClientQuery;
 use App\Services\Finance\MonthlyFinanceReport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -75,24 +76,15 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function clients(Request $request)
+    public function clients(Request $request, ClientQuery $clients)
     {
         $view = $request->query('view') === 'former' ? 'former' : 'active';
 
         if ($view === 'former') {
-            // Old clients: at least one ended/churned contract and no active one.
-            $query = Prospect::query()
-                ->whereHas('contracts', fn ($q) => $q->whereIn('status', [ProspectContract::STATUS_ENDED, ProspectContract::STATUS_CHURNED]))
-                ->whereDoesntHave('contracts', fn ($q) => $q->where('status', ProspectContract::STATUS_ACTIVE))
+            $query = $clients->former()
                 ->with(['artist', 'contracts' => fn ($q) => $q->orderByDesc('end_date')->orderByDesc('start_date')]);
         } else {
-            // Active clients (active contract) plus leads with no contract yet.
-            $query = Prospect::query()
-                ->where('status', ProspectStatus::Active->value)
-                ->where(function ($inner) {
-                    $inner->whereHas('contracts', fn ($q) => $q->where('status', ProspectContract::STATUS_ACTIVE))
-                        ->orWhereDoesntHave('contracts');
-                })
+            $query = $clients->active()
                 ->with(['activeContract', 'artist']);
         }
 
@@ -118,16 +110,9 @@ class DashboardController extends Controller
 
         $prospects = $query->paginate(40)->withQueryString();
 
-        $active = ProspectContract::query()->where('status', ProspectContract::STATUS_ACTIVE);
-        $mrr = (int) (clone $active)->sum('monthly_value_cents');
-        $withoutContract = Prospect::query()
-            ->where('status', ProspectStatus::Active->value)
-            ->whereDoesntHave('contracts')
-            ->count();
-        $formerCount = Prospect::query()
-            ->whereHas('contracts', fn ($q) => $q->whereIn('status', [ProspectContract::STATUS_ENDED, ProspectContract::STATUS_CHURNED]))
-            ->whereDoesntHave('contracts', fn ($q) => $q->where('status', ProspectContract::STATUS_ACTIVE))
-            ->count();
+        $mrr = $clients->mrrCents();
+        $withoutContract = $clients->activeWithoutAnyContract()->count();
+        $formerCount = $clients->former()->count();
 
         return view('finance.clients', [
             'prospects' => $prospects,

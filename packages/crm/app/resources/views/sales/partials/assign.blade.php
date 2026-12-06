@@ -1,5 +1,5 @@
 @php
-    $assignOwners = $owners ?? \App\Models\User::whereIn('role', [\App\Models\User::ROLE_SALES, \App\Models\User::ROLE_STAFF])->orderBy('name')->get();
+    $assignOwners = $owners ?? app(\App\Support\OwnerOptions::class)->all();
 @endphp
 
 @can('reassign', \App\Models\Prospect::class)
