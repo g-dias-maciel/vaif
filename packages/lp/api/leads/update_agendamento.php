@@ -2,6 +2,8 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Methods: POST');
 
+require_once __DIR__.'/crm_ingest.php';
+
 $json = file_get_contents('php://input');
 $data = json_decode($json, true);
 
@@ -40,36 +42,42 @@ try {
         exit;
     }
 
-    // 2. Fetch the lead's name + Instagram to enrich the n8n payload.
+    // 2. Fetch the lead's name + Instagram to enrich the forwarding payload.
     $stmtLead = $pdo->prepare("SELECT nome, instagram FROM leads WHERE whatsapp = ? ORDER BY id DESC LIMIT 1");
     $stmtLead->execute([$data['whatsapp']]);
     $leadInfo = $stmtLead->fetch(PDO::FETCH_ASSOC);
 
-    // 3. Forward the booking to n8n so it can create the Notion event.
-    if ($n8nWebhookUrl && $leadInfo) {
-        $payloadN8n = [
+    if ($leadInfo) {
+        $payload = [
             'nome' => $leadInfo['nome'],
             'whatsapp' => $data['whatsapp'],
             'instagram' => $leadInfo['instagram'],
             'data_agendamento' => $data['data_agendamento'],
         ];
 
-        $ch = curl_init($n8nWebhookUrl);
-        curl_setopt($ch, CURLOPT_POST, 1);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payloadN8n));
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 5);
-        $response = curl_exec($ch);
-        $curlError = curl_error($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        // 3. Forward the booking to the internal CRM so the call lands on the
+        //    platform calendar (`prospects.booked_call_at`). Non-blocking.
+        notify_crm(json_encode($payload));
 
-        if ($response === false || $httpCode >= 400) {
-            error_log("Error: n8n calendar webhook failed (http=$httpCode): " . ($curlError ?: $response));
+        // 4. Forward to n8n for any remaining side-effects (notifications).
+        if ($n8nWebhookUrl) {
+            $ch = curl_init($n8nWebhookUrl);
+            curl_setopt($ch, CURLOPT_POST, 1);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 5);
+            $response = curl_exec($ch);
+            $curlError = curl_error($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($response === false || $httpCode >= 400) {
+                error_log("Error: n8n calendar webhook failed (http=$httpCode): " . ($curlError ?: $response));
+            }
         }
-    } elseif ($n8nWebhookUrl && !$leadInfo) {
-        error_log('Warning: no lead found for whatsapp ' . $data['whatsapp'] . ' — skipping n8n calendar webhook.');
+    } else {
+        error_log('Warning: no lead found for whatsapp ' . $data['whatsapp'] . ' — skipping CRM/n8n calendar forwarding.');
     }
 
     echo json_encode(['success' => true]);

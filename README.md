@@ -389,6 +389,8 @@ All actions post to `N8N_AGENDA_WEBHOOK_URL` (`/webhook/calendar`):
 | `DB_NAME` | yes | all LP DB access |
 | `DB_USER` | yes | all LP DB access |
 | `DB_PASSWORD` | yes | all LP DB access |
+| `CRM_INGEST_URL` | for sales CRM | calculator/diagnostic lead + booking → CRM (`/api/sales/prospects`) |
+| `CRM_INGEST_TOKEN` | for sales CRM | bearer token matching the CRM's `SALES_INGEST_TOKEN` |
 | `N8N_LEAD_WEBHOOK_URL` | optional | calculator lead submit |
 | `N8N_CALENDAR_WEBHOOK_URL` | optional | calculator booking confirm |
 | `N8N_AGENDA_WEBHOOK_URL` | for `/agenda/*` | agenda portal |

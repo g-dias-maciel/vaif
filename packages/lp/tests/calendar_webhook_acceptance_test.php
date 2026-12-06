@@ -55,6 +55,8 @@ $dbPort = free_port();
 $lpPort = free_port();
 $mockPort = free_port();
 $mockState = "$tmp/webhook.json";
+$crmMockPort = free_port();
+$crmState = "$tmp/crm.json";
 
 $pids = [];
 register_shutdown_function(function () use (&$pids, $tmp) {
@@ -143,13 +145,23 @@ $pids['mock'] = (int) trim((string) shell_exec(sprintf(
     escapeshellarg($mockState), $mockPort, escapeshellarg(__DIR__ . '/fixtures/calendar_webhook_mock.php')
 )));
 
+// --- 2b. Start the CRM ingest mock ---
+$pids['crm_mock'] = (int) trim((string) shell_exec(sprintf(
+    'CRM_MOCK_STATE_FILE=%s php -S 127.0.0.1:%d %s > /dev/null 2>&1 & echo $!',
+    escapeshellarg($crmState), $crmMockPort, escapeshellarg(__DIR__ . '/fixtures/crm_ingest_mock.php')
+)));
+
 // --- 3. Start the LP app wired to both ---
 $dbHost = "127.0.0.1;port=$dbPort"; // DSN injection: endpoint concatenates host;dbname
 $pids['lp'] = (int) trim((string) shell_exec(sprintf(
     'DB_HOST=%s DB_NAME=vaif_lp_test DB_USER=%s DB_PASSWORD=%s '
-    . 'N8N_CALENDAR_WEBHOOK_URL=%s php -S 127.0.0.1:%d -t %s %s > /dev/null 2>&1 & echo $!',
+    . 'N8N_CALENDAR_WEBHOOK_URL=%s '
+    . 'CRM_INGEST_URL=%s CRM_INGEST_TOKEN=%s '
+    . 'php -S 127.0.0.1:%d -t %s %s > /dev/null 2>&1 & echo $!',
     escapeshellarg($dbHost), escapeshellarg($dbUser), escapeshellarg($dbPass),
     escapeshellarg("http://127.0.0.1:$mockPort/"),
+    escapeshellarg("http://127.0.0.1:$crmMockPort/"),
+    escapeshellarg('test-crm-token'),
     $lpPort, escapeshellarg($docroot), escapeshellarg("$docroot/router.php")
 )));
 
@@ -181,6 +193,16 @@ assert_true(($hook['nome'] ?? null) === 'Maria Teste', 'payload has nome');
 assert_true(($hook['whatsapp'] ?? null) === $wa, 'payload has whatsapp');
 assert_true(($hook['instagram'] ?? null) === 'mariateste', 'payload has instagram');
 assert_true(($hook['data_agendamento'] ?? null) === $slot, 'payload has data_agendamento');
+
+echo "Test: CRM ingest received the booking payload\n";
+$crmRaw = @file_get_contents($crmState);
+assert_true($crmRaw !== false && $crmRaw !== '', 'CRM ingest was called');
+$crm = json_decode((string) $crmRaw, true) ?: [];
+assert_true(($crm['authorization'] ?? '') === 'Bearer test-crm-token', 'CRM ingest carries bearer token');
+assert_true(($crm['body']['nome'] ?? null) === 'Maria Teste', 'CRM payload has nome');
+assert_true(($crm['body']['whatsapp'] ?? null) === $wa, 'CRM payload has whatsapp');
+assert_true(($crm['body']['instagram'] ?? null) === 'mariateste', 'CRM payload has instagram');
+assert_true(($crm['body']['data_agendamento'] ?? null) === $slot, 'CRM payload has data_agendamento');
 
 echo "\n=== Results: $pass passed, $fail failed ===\n";
 exit($fail > 0 ? 1 : 0);

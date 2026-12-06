@@ -35,6 +35,7 @@ class IngestProspectRequest extends FormRequest
             'horas_admin' => ['nullable', 'numeric'],
             'prejuizo_mensal' => ['nullable', 'numeric'],
             'potencial_lucro' => ['nullable', 'numeric'],
+            'data_agendamento' => ['nullable', 'date'],
             'origem' => ['nullable', 'string', 'max:50'],
             'utm_source' => ['nullable', 'string', 'max:255'],
             'utm_medium' => ['nullable', 'string', 'max:255'],

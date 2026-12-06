@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\Prospect;
 use App\Models\ProspectActivity;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,6 +31,7 @@ class SalesIngestController extends Controller
         $hours = $this->toFloat($data['horas_admin'] ?? null);
         $loss = $this->toCents($data['prejuizo_mensal'] ?? null);
         $potential = $this->toCents($data['potencial_lucro'] ?? null);
+        $bookedCallAt = $this->bookedCallFor($data);
 
         $flags = array_values(array_unique(array_merge(
             $this->flagsFor($data),
@@ -51,14 +53,19 @@ class SalesIngestController extends Controller
             $hours,
             $loss,
             $potential,
+            $bookedCallAt,
             $flags,
             $campaign,
         ): JsonResponse {
             $prospect = Prospect::where('whatsapp_e164', $phone)->first();
 
             if ($prospect) {
-                $this->updateExisting($prospect, $data, $revenue, $ticket, $sessions, $hours, $loss, $potential, $flags, $campaign);
+                $this->updateExisting($prospect, $data, $revenue, $ticket, $sessions, $hours, $loss, $potential, $bookedCallAt, $flags, $campaign);
                 $this->log($prospect, true, $data);
+
+                if ($bookedCallAt !== null) {
+                    $this->logBooking($prospect, $bookedCallAt);
+                }
 
                 return response()->json([
                     'ok' => true,
@@ -77,7 +84,7 @@ class SalesIngestController extends Controller
                 'studio' => $data['studio'] ?? null,
                 'source' => $data['origem'] ?? 'calculadora',
                 'status' => Prospect::STATUS_ACTIVE,
-                'stage_key' => 'novo',
+                'stage_key' => $bookedCallAt !== null ? 'call_agendada' : 'novo',
                 'revenue_monthly_cents' => $this->toCents($revenue),
                 'ticket_cents' => $this->toCents($ticket),
                 'sessions_monthly' => $sessions,
@@ -90,6 +97,7 @@ class SalesIngestController extends Controller
                 'utm_campaign' => $data['utm_campaign'] ?? null,
                 'utm_content' => $data['utm_content'] ?? null,
                 'utm_term' => $data['utm_term'] ?? null,
+                'booked_call_at' => $bookedCallAt,
                 'next_action_at' => now()->addDay(),
                 'import_flags' => $flags,
                 'raw_payload' => $data,
@@ -97,6 +105,10 @@ class SalesIngestController extends Controller
             $prospect->save();
 
             $this->log($prospect, false, $data);
+
+            if ($bookedCallAt !== null) {
+                $this->logBooking($prospect, $bookedCallAt);
+            }
 
             return response()->json([
                 'ok' => true,
@@ -118,6 +130,7 @@ class SalesIngestController extends Controller
         ?float $hours,
         ?int $loss,
         ?int $potential,
+        ?Carbon $bookedCallAt,
         array $flags,
         ?Campaign $campaign,
     ): void {
@@ -163,6 +176,16 @@ class SalesIngestController extends Controller
             $prospect->potential_revenue_cents = $potential;
         }
 
+        if ($bookedCallAt !== null) {
+            $prospect->booked_call_at = $bookedCallAt;
+
+            // A freshly booked call moves the prospect forward, but never
+            // regresses a stage that is already past `call_agendada`.
+            if (in_array($prospect->stage_key, ['novo', 'qualificado'], true)) {
+                $prospect->stage_key = 'call_agendada';
+            }
+        }
+
         if ($campaign !== null && $prospect->campaign_id === null) {
             $prospect->campaign_id = $campaign->id;
         }
@@ -196,6 +219,41 @@ class SalesIngestController extends Controller
             ],
             'completed_at' => now(),
         ]);
+    }
+
+    /**
+     * Record a sales call booked through the calculator on the prospect timeline.
+     */
+    private function logBooking(Prospect $prospect, Carbon $bookedCallAt): void
+    {
+        $prospect->activities()->create([
+            'type' => ProspectActivity::TYPE_CALL,
+            'title' => 'Call agendada pela calculadora',
+            'due_at' => $bookedCallAt,
+            'metadata' => [
+                'source' => 'calculadora',
+                'booked_call_at' => $bookedCallAt->toDateTimeString(),
+            ],
+        ]);
+    }
+
+    /**
+     * The chosen calendar slot, sent as `data_agendamento` (São Paulo wall
+     * time, no offset). Returns null when absent or unparseable.
+     */
+    private function bookedCallFor(array $data): ?Carbon
+    {
+        $value = $data['data_agendamento'] ?? null;
+
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value, config('app.timezone'));
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

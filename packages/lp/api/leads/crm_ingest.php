@@ -12,6 +12,7 @@ function notify_crm(string $json): void
     $token = getenv('CRM_INGEST_TOKEN');
 
     if (! $url || ! $token) {
+        error_log('Warning: CRM ingest not configured (CRM_INGEST_URL/CRM_INGEST_TOKEN missing).');
         return;
     }
 

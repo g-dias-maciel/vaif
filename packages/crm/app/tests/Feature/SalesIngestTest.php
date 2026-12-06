@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Campaign;
 use App\Models\Prospect;
+use App\Models\ProspectActivity;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class SalesIngestTest extends TestCase
@@ -154,6 +156,77 @@ class SalesIngestTest extends TestCase
 
         $this->assertNull($prospect->sessions_monthly);
         $this->assertContains('sessoes_outlier', $prospect->import_flags);
+    }
+
+    public function test_booking_creates_prospect_with_call_agendada_stage(): void
+    {
+        $this->postIngest(array_merge($this->payload(), [
+            'data_agendamento' => '2026-10-15 14:00:00',
+        ]))->assertCreated();
+
+        $prospect = Prospect::where('whatsapp_e164', '+5511977776666')->firstOrFail();
+
+        $this->assertSame('call_agendada', $prospect->stage_key);
+        $this->assertNotNull($prospect->booked_call_at);
+        $this->assertSame(
+            '2026-10-15 14:00:00',
+            $prospect->booked_call_at->format('Y-m-d H:i:s'),
+        );
+
+        $this->assertDatabaseHas('prospect_activities', [
+            'prospect_id' => $prospect->id,
+            'type' => ProspectActivity::TYPE_CALL,
+            'title' => 'Call agendada pela calculadora',
+        ]);
+    }
+
+    public function test_duplicate_booking_updates_time_and_advances_stage(): void
+    {
+        $owner = User::create([
+            'name' => 'Sales Rep',
+            'email' => 'sales@vaif.test',
+            'password' => 'password-123',
+            'role' => User::ROLE_SALES,
+        ]);
+
+        $prospect = Prospect::create([
+            'name' => 'Artista Original',
+            'whatsapp_e164' => '+5511977776666',
+            'status' => Prospect::STATUS_ACTIVE,
+            'stage_key' => 'novo',
+            'owner_id' => $owner->id,
+            'notes' => 'manter esta nota',
+        ]);
+
+        $this->postIngest(array_merge($this->payload(), [
+            'data_agendamento' => '2026-10-16 10:00:00',
+        ]))->assertOk();
+
+        $prospect->refresh();
+
+        $this->assertSame('call_agendada', $prospect->stage_key);
+        $this->assertSame('2026-10-16 10:00:00', $prospect->booked_call_at->format('Y-m-d H:i:s'));
+        $this->assertSame($owner->id, $prospect->owner_id);
+        $this->assertSame('manter esta nota', $prospect->notes);
+    }
+
+    public function test_booking_does_not_regress_a_later_stage(): void
+    {
+        $prospect = Prospect::create([
+            'name' => 'Artista Original',
+            'whatsapp_e164' => '+5511977776666',
+            'status' => Prospect::STATUS_ACTIVE,
+            'stage_key' => 'proposta',
+        ]);
+
+        $this->postIngest(array_merge($this->payload(), [
+            'data_agendamento' => '2026-10-17 17:00:00',
+        ]))->assertOk();
+
+        $prospect->refresh();
+
+        $this->assertSame('proposta', $prospect->stage_key);
+        $this->assertSame('2026-10-17 17:00:00', $prospect->booked_call_at->format('Y-m-d H:i:s'));
     }
 
     /**
