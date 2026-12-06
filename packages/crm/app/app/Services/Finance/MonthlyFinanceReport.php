@@ -2,6 +2,8 @@
 
 namespace App\Services\Finance;
 
+use App\Enums\ContractStatus;
+
 use App\Enums\ExpenseStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
@@ -245,9 +247,9 @@ class MonthlyFinanceReport
         // ---- Contracts / MRR ----------------------------------------------
         $contracts = ProspectContract::query()
             ->whereIn('status', [
-                ProspectContract::STATUS_ACTIVE,
-                ProspectContract::STATUS_ENDED,
-                ProspectContract::STATUS_CHURNED,
+                ContractStatus::Active->value,
+                ContractStatus::Ended->value,
+                ContractStatus::Churned->value,
             ])
             ->whereDate('start_date', '<=', $rangeEnd)
             ->where(function ($query) use ($rangeStart): void {

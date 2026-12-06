@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Enums\ContractStatus;
+
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentSource;
 use App\Http\Controllers\Controller;
@@ -46,7 +48,7 @@ class PaymentController extends Controller
 
         $contracts = ProspectContract::query()
             ->with('prospect')
-            ->where('status', ProspectContract::STATUS_ACTIVE)
+            ->where('status', ContractStatus::Active->value)
             ->orderBy('id')
             ->get();
 

@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ContractPlan;
+use App\Enums\ContractStatus;
+
 use App\Enums\ProspectStatus;
 
 use App\Enums\ExpenseCategory;
@@ -239,11 +242,11 @@ class FinanceOverviewTest extends TestCase
     public function test_contract_generate_invoice_creates_a_draft_even_outside_the_lead_window(): void
     {
         $contract = $this->prospect->contracts()->create([
-            'plan' => ProspectContract::PLAN_SEMESTRAL,
+            'plan' => ContractPlan::Semestral,
             'monthly_value_cents' => 180_000,
             'total_value_cents' => 1_080_000,
             'start_date' => now()->toDateString(),
-            'status' => ProspectContract::STATUS_ACTIVE,
+            'status' => ContractStatus::Active,
             'billing_day' => 10,
             'billing_mode' => 'pix',
             'payment_method' => 'pix',
@@ -305,11 +308,11 @@ class FinanceOverviewTest extends TestCase
         Mail::fake();
 
         $this->prospect->contracts()->create([
-            'plan' => ProspectContract::PLAN_SEMESTRAL,
+            'plan' => ContractPlan::Semestral,
             'monthly_value_cents' => 180_000,
             'total_value_cents' => 1_080_000,
             'start_date' => now()->toDateString(),
-            'status' => ProspectContract::STATUS_ACTIVE,
+            'status' => ContractStatus::Active,
             'billing_day' => 10,
             'billing_mode' => 'pix',
             'payment_method' => 'pix',
@@ -421,11 +424,11 @@ class FinanceOverviewTest extends TestCase
             ->assertRedirect($returnTo);
 
         $contract = $this->prospect->contracts()->create([
-            'plan' => ProspectContract::PLAN_MENSAL,
+            'plan' => ContractPlan::Mensal,
             'monthly_value_cents' => 100_000,
             'total_value_cents' => 100_000,
             'start_date' => now()->toDateString(),
-            'status' => ProspectContract::STATUS_ACTIVE,
+            'status' => ContractStatus::Active,
             'billing_mode' => 'pix',
             'payment_method' => 'pix',
             'billing_day' => 10,
@@ -449,11 +452,11 @@ class FinanceOverviewTest extends TestCase
     public function test_client_financial_profile_shows_metrics_history_and_months(): void
     {
         $contract = $this->prospect->contracts()->create([
-            'plan' => ProspectContract::PLAN_TWELVE_MONTHS,
+            'plan' => ContractPlan::TwelveMonths,
             'monthly_value_cents' => 150_000,
             'total_value_cents' => 1_800_000,
             'start_date' => now()->subMonths(6)->toDateString(),
-            'status' => ProspectContract::STATUS_ACTIVE,
+            'status' => ContractStatus::Active,
             'billing_mode' => 'pix',
             'payment_method' => 'pix',
             'billing_day' => 8,

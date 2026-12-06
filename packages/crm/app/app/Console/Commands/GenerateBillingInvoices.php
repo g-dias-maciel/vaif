@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\ContractStatus;
+
 use App\Mail\InvoiceApprovalDigest;
 use App\Models\BillingInvoice;
 use App\Models\BillingSetting;
@@ -38,7 +40,7 @@ class GenerateBillingInvoices extends Command
             : now()->startOfDay();
 
         $query = ProspectContract::query()
-            ->where('status', ProspectContract::STATUS_ACTIVE)
+            ->where('status', ContractStatus::Active->value)
             ->where('billing_mode', 'pix')
             ->whereNotNull('next_invoice_at')
             ->with('prospect');

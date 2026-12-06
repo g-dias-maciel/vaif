@@ -18,26 +18,6 @@ class ProspectContract extends Model
 {
     use HasUuids;
 
-    public const PLAN_MENSAL = 'mensal';
-
-    public const PLAN_MONTHLY_2K = 'monthly_2k';
-
-    public const PLAN_SEMESTRAL = 'semestral';
-
-    public const PLAN_TWELVE_MONTHS = 'twelve_months';
-
-    public const PLAN_FULL_SERVICE = 'full_service';
-
-    public const PLAN_MEMBERS_AREA = 'members_area';
-
-    public const STATUS_DRAFT = 'draft';
-
-    public const STATUS_ACTIVE = 'active';
-
-    public const STATUS_ENDED = 'ended';
-
-    public const STATUS_CHURNED = 'churned';
-
     public $incrementing = false;
 
     protected $keyType = 'string';

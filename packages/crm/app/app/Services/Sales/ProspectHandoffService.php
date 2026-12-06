@@ -2,6 +2,9 @@
 
 namespace App\Services\Sales;
 
+use App\Enums\ContractPlan;
+use App\Enums\ContractStatus;
+
 use App\Models\Artist;
 use App\Models\OnboardingTask;
 use App\Models\Prospect;
@@ -35,11 +38,11 @@ class ProspectHandoffService
         }
 
         return DB::transaction(function () use ($prospect, $data, $actor): array {
-            $plan = (string) $data['plan'];
+            $plan = ContractPlan::tryFrom((string) $data['plan']) ?? ContractPlan::Semestral;
             $start = Carbon::parse($data['start_date'])->startOfDay();
             $billingDay = isset($data['billing_day']) ? (int) $data['billing_day'] : 10;
 
-            if ($plan === ProspectContract::PLAN_MEMBERS_AREA) {
+            if ($plan === ContractPlan::MembersArea) {
                 return $this->handoffMembersArea($prospect, $actor, $start);
             }
 
@@ -54,12 +57,12 @@ class ProspectHandoffService
     {
         $contract = $prospect->contracts()->create([
             'artist_id' => null,
-            'plan' => ProspectContract::PLAN_MEMBERS_AREA,
+            'plan' => ContractPlan::MembersArea,
             'monthly_value_cents' => 0,
             'total_value_cents' => 69_700,
             'start_date' => $start->toDateString(),
             'end_date' => null,
-            'status' => ProspectContract::STATUS_ACTIVE,
+            'status' => ContractStatus::Active,
             'signed_at' => now(),
             'billing_day' => null,
             'next_invoice_at' => null,
@@ -77,7 +80,7 @@ class ProspectHandoffService
                 'type' => ProspectActivity::TYPE_TASK,
                 'title' => $title,
                 'due_at' => $start->copy()->addDays($days),
-                'metadata' => ['key' => $key, 'plan' => ProspectContract::PLAN_MEMBERS_AREA],
+                'metadata' => ['key' => $key, 'plan' => ContractPlan::MembersArea->value],
             ]);
         }
 
@@ -89,7 +92,7 @@ class ProspectHandoffService
             'next_action_at' => null,
         ]);
 
-        $this->log($prospect, $actor, null, $contract, ProspectContract::PLAN_MEMBERS_AREA, true);
+        $this->log($prospect, $actor, null, $contract, ContractPlan::MembersArea, true);
 
         return ['contract' => $contract, 'artist' => null, 'invite_sent' => true];
     }
@@ -102,7 +105,7 @@ class ProspectHandoffService
         Prospect $prospect,
         User $actor,
         array $data,
-        string $plan,
+        ContractPlan $plan,
         Carbon $start,
         int $billingDay,
     ): array {
@@ -115,9 +118,9 @@ class ProspectHandoffService
         }
 
         $months = match ($plan) {
-            ProspectContract::PLAN_SEMESTRAL => 6,
-            ProspectContract::PLAN_TWELVE_MONTHS => 12,
-            ProspectContract::PLAN_FULL_SERVICE => 6,
+            ContractPlan::Semestral => 6,
+            ContractPlan::TwelveMonths => 12,
+            ContractPlan::FullService => 6,
             default => 1,
         };
 
@@ -160,7 +163,7 @@ class ProspectHandoffService
             'total_value_cents' => $monthlyCents * $months,
             'start_date' => $start->toDateString(),
             'end_date' => $months > 1 ? $start->copy()->addMonthsNoOverflow($months)->toDateString() : null,
-            'status' => ProspectContract::STATUS_ACTIVE,
+            'status' => ContractStatus::Active,
             'signed_at' => now(),
             'billing_day' => $billingDay,
             'next_invoice_at' => $start->toDateString(),
@@ -204,7 +207,7 @@ class ProspectHandoffService
         User $actor,
         ?Artist $artist,
         ProspectContract $contract,
-        string $plan,
+        ContractPlan $plan,
         bool $inviteSent,
     ): void {
         $prospect->activities()->create([

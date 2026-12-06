@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ContractPlan;
+use App\Enums\ContractStatus;
+
 use App\Enums\ProspectStatus;
 
 use App\Enums\InvoiceDeliveryStatus;
@@ -373,7 +376,7 @@ class FinanceTest extends TestCase
             ->assertRedirect();
 
         $contract->refresh();
-        $this->assertSame(ProspectContract::STATUS_ENDED, $contract->status?->value);
+        $this->assertSame(ContractStatus::Ended, $contract->status);
         $this->assertNotNull($contract->end_date);
         $this->assertNull($contract->next_invoice_at);
         $this->assertNull($contract->next_charge_at);
@@ -408,11 +411,11 @@ class FinanceTest extends TestCase
     private function contract(array $overrides = []): ProspectContract
     {
         return $this->prospect->contracts()->create(array_merge([
-            'plan' => ProspectContract::PLAN_SEMESTRAL,
+            'plan' => ContractPlan::Semestral,
             'monthly_value_cents' => 180_000,
             'total_value_cents' => 1_080_000,
             'start_date' => now()->toDateString(),
-            'status' => ProspectContract::STATUS_ACTIVE,
+            'status' => ContractStatus::Active,
             'billing_day' => 10,
             'billing_mode' => 'pix',
             'payment_method' => 'pix',

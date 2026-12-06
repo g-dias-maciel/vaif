@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ContractPlan;
+use App\Enums\ContractStatus;
+
 use App\Enums\ProspectStatus;
 
 use App\Enums\ExpenseCategory;
@@ -102,11 +105,11 @@ class FinanceExpenseTest extends TestCase
     public function test_monthly_report_combines_invoices_payments_contracts_and_expenses(): void
     {
         $contract = $this->prospect->contracts()->create([
-            'plan' => ProspectContract::PLAN_SEMESTRAL,
+            'plan' => ContractPlan::Semestral,
             'monthly_value_cents' => 180_000,
             'total_value_cents' => 1_080_000,
             'start_date' => now()->startOfMonth()->toDateString(),
-            'status' => ProspectContract::STATUS_ACTIVE,
+            'status' => ContractStatus::Active,
             'billing_mode' => 'pix',
             'payment_method' => 'pix',
         ]);

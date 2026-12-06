@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Enums\ContractStatus;
+
 use App\Enums\ProspectStatus;
 
 use App\Http\Controllers\Controller;
@@ -45,7 +47,7 @@ class DashboardController extends Controller
 
         $withoutContract = Prospect::query()
             ->where('status', ProspectStatus::Active->value)
-            ->whereDoesntHave('contracts', fn ($q) => $q->where('status', ProspectContract::STATUS_ACTIVE))
+            ->whereDoesntHave('contracts', fn ($q) => $q->where('status', ContractStatus::Active->value))
             ->count();
 
         $overdueExpenses = BillingExpense::query()
@@ -99,7 +101,7 @@ class DashboardController extends Controller
             })
             ->when($view === 'active' && $request->filled('mode'), function ($query) use ($request): void {
                 $query->whereHas('contracts', function ($inner) use ($request): void {
-                    $inner->where('status', ProspectContract::STATUS_ACTIVE)
+                    $inner->where('status', ContractStatus::Active->value)
                         ->where('billing_mode', $request->input('mode'));
                 });
             })

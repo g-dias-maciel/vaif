@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Enums\ContractPlan;
+use App\Enums\ContractStatus;
+use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Models\Artist;
 use App\Models\Prospect;
@@ -21,17 +24,6 @@ use Illuminate\Validation\ValidationException;
  */
 class ContractController extends Controller
 {
-    private const PLANS = [
-        ProspectContract::PLAN_MENSAL,
-        ProspectContract::PLAN_MONTHLY_2K,
-        ProspectContract::PLAN_SEMESTRAL,
-        ProspectContract::PLAN_TWELVE_MONTHS,
-        ProspectContract::PLAN_FULL_SERVICE,
-        ProspectContract::PLAN_MEMBERS_AREA,
-    ];
-
-    private const METHODS = ['pix', 'credit_card', 'boleto', 'transfer', 'cash', 'other'];
-
     public function create(Prospect $prospect)
     {
         $prospect->load(['artist', 'contracts']);
@@ -46,11 +38,11 @@ class ContractController extends Controller
             'prospect' => $prospect,
             'contract' => new ProspectContract([
                 'prospect_id' => $prospect->id,
-                'plan' => ProspectContract::PLAN_SEMESTRAL,
+                'plan' => ContractPlan::Semestral,
                 'monthly_value_cents' => $suggestedMonthly,
                 'billing_mode' => 'pix',
                 'payment_method' => 'pix',
-                'status' => ProspectContract::STATUS_ACTIVE,
+                'status' => ContractStatus::Active,
                 'start_date' => $suggestedStart,
                 'billing_day' => 10,
             ]),
@@ -111,19 +103,19 @@ class ContractController extends Controller
     private function validated(Request $request, Prospect $prospect): array
     {
         $data = $request->validate([
-            'plan' => ['required', Rule::in(self::PLANS)],
+            'plan' => ['required', Rule::in(array_keys(ContractPlan::options()))],
             'monthly_value' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'total_value' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'billing_day' => ['nullable', 'integer', 'between:1,31'],
             'billing_mode' => ['required', Rule::in(['pix', 'card'])],
-            'payment_method' => ['nullable', Rule::in(self::METHODS)],
+            'payment_method' => ['nullable', Rule::in(array_keys(PaymentMethod::options()))],
             'status' => ['required', Rule::in([
-                ProspectContract::STATUS_DRAFT,
-                ProspectContract::STATUS_ACTIVE,
-                ProspectContract::STATUS_ENDED,
-                ProspectContract::STATUS_CHURNED,
+                ContractStatus::Draft->value,
+                ContractStatus::Active->value,
+                ContractStatus::Ended->value,
+                ContractStatus::Churned->value,
             ])],
             'signed_at' => ['nullable', 'date'],
             'next_invoice_at' => ['nullable', 'date'],
@@ -136,14 +128,14 @@ class ContractController extends Controller
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
-        if (! in_array($data['plan'], [ProspectContract::PLAN_MEMBERS_AREA, ProspectContract::PLAN_FULL_SERVICE], true)
+        if (! in_array($data['plan'], [ContractPlan::MembersArea->value, ContractPlan::FullService->value], true)
             && (float) ($data['monthly_value'] ?? 0) <= 0) {
             throw ValidationException::withMessages([
                 'monthly_value' => 'Informe o valor mensal do contrato.',
             ]);
         }
 
-        if ($data['plan'] === ProspectContract::PLAN_FULL_SERVICE
+        if ($data['plan'] === ContractPlan::FullService->value
             && (float) ($data['total_value'] ?? 0) <= 0
             && (float) ($data['monthly_value'] ?? 0) <= 0) {
             throw ValidationException::withMessages([
@@ -160,10 +152,10 @@ class ContractController extends Controller
      */
     private function attributes(array $data, Prospect $prospect, ?ProspectContract $current = null): array
     {
-        $plan = (string) $data['plan'];
+        $plan = ContractPlan::tryFrom((string) $data['plan']) ?? ContractPlan::Semestral;
         $months = match ($plan) {
-            ProspectContract::PLAN_SEMESTRAL, ProspectContract::PLAN_FULL_SERVICE => 6,
-            ProspectContract::PLAN_TWELVE_MONTHS => 12,
+            ContractPlan::Semestral, ContractPlan::FullService => 6,
+            ContractPlan::TwelveMonths => 12,
             default => 1,
         };
 
@@ -172,10 +164,10 @@ class ContractController extends Controller
             ? (int) round(((float) $data['total_value']) * 100)
             : $monthly * $months;
 
-        if ($plan === ProspectContract::PLAN_MEMBERS_AREA) {
+        if ($plan === ContractPlan::MembersArea) {
             $monthly = 0;
             $total = $total > 0 ? $total : 69_700;
-        } elseif ($plan === ProspectContract::PLAN_FULL_SERVICE && $total <= 0) {
+        } elseif ($plan === ContractPlan::FullService && $total <= 0) {
             $total = 1_500_000;
         }
 
@@ -186,7 +178,7 @@ class ContractController extends Controller
         $nextInvoice = ProspectContract::alignBillingDate($data['next_invoice_at'] ?? null, $start);
         $nextCharge = ProspectContract::alignBillingDate($data['next_charge_at'] ?? null, $start);
 
-        if ($status !== ProspectContract::STATUS_ACTIVE) {
+        if ($status !== ContractStatus::Active->value) {
             $nextInvoice = null;
             $nextCharge = null;
         } elseif ($billingMode === 'card') {
@@ -194,7 +186,7 @@ class ContractController extends Controller
             $nextCharge = $nextCharge ?: ($start->copy()->startOfDay()->gte(now()->startOfDay())
                 ? $start->copy()
                 : null);
-        } elseif ($plan === ProspectContract::PLAN_MEMBERS_AREA) {
+        } elseif ($plan === ContractPlan::MembersArea) {
             // One-off 697: no recurring invoice unless staff sets a date.
             $nextInvoice = $nextInvoice ?: null;
             $nextCharge = null;
@@ -210,14 +202,14 @@ class ContractController extends Controller
         }
 
         return [
-            'artist_id' => $plan === ProspectContract::PLAN_MEMBERS_AREA ? null : $prospect->artist_id,
-            'plan' => $plan,
+            'artist_id' => $plan === ContractPlan::MembersArea ? null : $prospect->artist_id,
+            'plan' => $plan->value,
             'monthly_value_cents' => $monthly,
             'total_value_cents' => $total,
             'start_date' => $start->toDateString(),
             'end_date' => $data['end_date'] ?? null,
             'status' => $status,
-            'signed_at' => $data['signed_at'] ?? ($status === ProspectContract::STATUS_ACTIVE ? now() : null),
+            'signed_at' => $data['signed_at'] ?? ($status === ContractStatus::Active->value ? now() : null),
             'billing_day' => $data['billing_day'] ?? null,
             'next_invoice_at' => $nextInvoice?->toDateString(),
             'next_charge_at' => $nextCharge?->toDateString(),
@@ -241,7 +233,7 @@ class ContractController extends Controller
             'outcome' => ['nullable', 'in:ended,churned'],
         ]);
 
-        $status = $data['outcome'] ?? ProspectContract::STATUS_ENDED;
+        $status = ContractStatus::tryFrom((string) ($data['outcome'] ?? '')) ?? ContractStatus::Ended;
 
         $contract->update([
             'status' => $status,
@@ -255,7 +247,7 @@ class ContractController extends Controller
         $prospect->activities()->create([
             'user_id' => $request->user()?->id,
             'type' => ProspectActivity::TYPE_CONTRACT,
-            'title' => $status === ProspectContract::STATUS_CHURNED ? 'Contrato encerrado (churn)' : 'Contrato encerrado',
+            'title' => $status === ContractStatus::Churned ? 'Contrato encerrado (churn)' : 'Contrato encerrado',
             'body' => $contract->planLabel().' — encerrado em '.now()->format('d/m/Y'),
             'metadata' => ['contract_id' => $contract->id, 'status' => $status],
             'completed_at' => now(),
@@ -306,7 +298,7 @@ class ContractController extends Controller
      */
     private function ensureArtistLinked(Prospect $prospect, string $status): void
     {
-        if ($prospect->artist_id !== null || $status !== ProspectContract::STATUS_ACTIVE) {
+        if ($prospect->artist_id !== null || $status !== ContractStatus::Active->value) {
             return;
         }
 
@@ -347,7 +339,7 @@ class ContractController extends Controller
 
     private function contractFlash(string $message, Prospect $prospect, string $status): string
     {
-        if ($status === ProspectContract::STATUS_ACTIVE && $prospect->artist_id === null) {
+        if ($status === ContractStatus::Active->value && $prospect->artist_id === null) {
             return $message.' Atenção: o cliente não está vinculado a um artista — ajuste em Artistas para conectar o CRM ao contrato.';
         }
 
@@ -356,12 +348,12 @@ class ContractController extends Controller
 
     private function guardAgainstDuplicateActive(Prospect $prospect, ?string $ignoreId, string $status): void
     {
-        if ($status !== ProspectContract::STATUS_ACTIVE) {
+        if ($status !== ContractStatus::Active->value) {
             return;
         }
 
         $exists = $prospect->contracts()
-            ->where('status', ProspectContract::STATUS_ACTIVE)
+            ->where('status', ContractStatus::Active->value)
             ->when($ignoreId !== null, fn ($query) => $query->where('id', '!=', $ignoreId))
             ->exists();
 

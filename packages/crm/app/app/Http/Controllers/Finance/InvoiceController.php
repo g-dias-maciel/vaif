@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Enums\ContractStatus;
+
 use App\Enums\ProspectStatus;
 
 use App\Enums\InvoiceDeliveryStatus;
@@ -61,7 +63,7 @@ class InvoiceController extends Controller
     {
         $contracts = ProspectContract::query()
             ->with('prospect')
-            ->whereIn('status', [ProspectContract::STATUS_ACTIVE, ProspectContract::STATUS_DRAFT])
+            ->whereIn('status', [ContractStatus::Active->value, ContractStatus::Draft->value])
             ->orderBy('id')
             ->get();
 
@@ -185,7 +187,7 @@ class InvoiceController extends Controller
         $contracts = ProspectContract::query()
             ->with('prospect')
             ->where(function ($query) use ($invoice): void {
-                $query->whereIn('status', [ProspectContract::STATUS_ACTIVE, ProspectContract::STATUS_DRAFT])
+                $query->whereIn('status', [ContractStatus::Active->value, ContractStatus::Draft->value])
                     ->orWhere('id', $invoice->contract_id);
             })
             ->orderBy('id')

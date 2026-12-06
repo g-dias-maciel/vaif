@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ContractPlan;
+use App\Enums\ContractStatus;
+
 use App\Enums\ProspectStatus;
 
 use App\Models\BillingInvoice;
@@ -46,11 +49,11 @@ class BillingCycleTest extends TestCase
     public function test_invoice_period_is_anchored_to_the_contract_start_day(): void
     {
         $contract = $this->prospect->contracts()->create([
-            'plan' => ProspectContract::PLAN_MONTHLY_2K,
+            'plan' => ContractPlan::Monthly2k,
             'monthly_value_cents' => 200_000,
             'total_value_cents' => 200_000,
             'start_date' => '2026-12-02',
-            'status' => ProspectContract::STATUS_ACTIVE,
+            'status' => ContractStatus::Active,
             'billing_day' => 10,
             'billing_mode' => 'pix',
             'payment_method' => 'pix',
@@ -105,7 +108,7 @@ class BillingCycleTest extends TestCase
 
         $contract = $this->prospect->contracts()->firstOrFail();
 
-        $this->assertSame(ProspectContract::PLAN_MONTHLY_2K, $contract->plan?->value);
+        $this->assertSame(ContractPlan::Monthly2k, $contract->plan);
         $this->assertSame(200_000, $contract->monthly_value_cents);
         $this->assertSame('Mensal 2K', $contract->planLabel());
         $this->assertSame('2026-12-02', $contract->next_invoice_at->toDateString());
@@ -119,11 +122,11 @@ class BillingCycleTest extends TestCase
     public function test_card_next_charge_is_aligned_to_the_contract_start_day(): void
     {
         $contract = $this->prospect->contracts()->create([
-            'plan' => ProspectContract::PLAN_MENSAL,
+            'plan' => ContractPlan::Mensal,
             'monthly_value_cents' => 142_530,
             'total_value_cents' => 142_530,
             'start_date' => '2026-08-04',
-            'status' => ProspectContract::STATUS_ACTIVE,
+            'status' => ContractStatus::Active,
             'billing_day' => 13,
             'billing_mode' => 'card',
             'payment_method' => 'credit_card',

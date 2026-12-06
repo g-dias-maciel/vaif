@@ -163,7 +163,7 @@ class Prospect extends Model
         // MAX(uuid) aggregate. The ordered hasOne picks the first row per
         // prospect when eager loaded.
         return $this->hasOne(ProspectContract::class, 'prospect_id')
-            ->where('status', ProspectContract::STATUS_ACTIVE)
+            ->where('status', ContractStatus::Active->value)
             ->orderByDesc('start_date')
             ->orderByDesc('created_at');
     }
