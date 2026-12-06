@@ -158,15 +158,15 @@ class SalesProspectWorkspaceTest extends TestCase
         $this->assertSame('novo', $this->prospect->fresh()->stage_key);
     }
 
-    public function test_ganho_is_blocked_until_handoff_exists(): void
+    public function test_a_lead_can_be_marked_adquirido_directly(): void
     {
         $this->actingAs($this->sales)
             ->post(route('sales.prospects.stage', $this->prospect), [
                 'stage_key' => 'ganho',
             ])
-            ->assertSessionHasErrors('stage_key');
+            ->assertRedirect();
 
-        $this->assertSame('novo', $this->prospect->fresh()->stage_key);
+        $this->assertSame('ganho', $this->prospect->fresh()->stage_key);
     }
 
     public function test_sales_can_create_a_manual_prospect(): void

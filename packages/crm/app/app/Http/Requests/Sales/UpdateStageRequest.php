@@ -32,13 +32,6 @@ class UpdateStageRequest extends FormRequest
             if ($stage === 'perdido' && blank($this->input('lost_reason'))) {
                 $validator->errors()->add('lost_reason', 'Informe o motivo da perda.');
             }
-
-            if ($stage === 'ganho') {
-                $validator->errors()->add(
-                    'stage_key',
-                    'O handoff ainda não está disponível. Mantenha o prospect em Proposta.'
-                );
-            }
         });
     }
 }

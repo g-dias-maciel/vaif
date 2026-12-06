@@ -154,9 +154,7 @@ class ProspectController extends Controller
             'activities' => fn ($query) => $query->with('user')->orderByDesc('created_at'),
         ]);
 
-        $stages = ProspectStage::where('key', '!=', 'ganho')
-            ->orderBy('sort_order')
-            ->get();
+        $stages = ProspectStage::orderBy('sort_order')->get();
 
         return view('sales.prospects.show', compact('prospect', 'stages'));
     }
@@ -216,14 +214,6 @@ class ProspectController extends Controller
         $data = $request->validated();
         $from = $prospect->stage_key;
         $to = $data['stage_key'];
-
-        if ($to === 'ganho') {
-            if ($request->expectsJson()) {
-                return response()->json(['ok' => false, 'error' => 'O handoff ainda não está disponível.'], 422);
-            }
-
-            return back()->with('error', 'O handoff ainda não está disponível. Mantenha o prospect em Proposta.');
-        }
 
         if ($from === $to) {
             if ($request->expectsJson()) {

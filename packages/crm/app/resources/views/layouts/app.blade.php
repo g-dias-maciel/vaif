@@ -204,6 +204,9 @@
             font-size: 1.15rem; line-height: 1; cursor: pointer; padding: 0 2px; opacity: 0.75;
         }
         .toast button:hover { opacity: 1; }
+        .toast-stack { position: fixed; top: 18px; right: 18px; z-index: 100; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+        .toast-stack .toast { position: static; top: auto; right: auto; }
+        .toast-success { border-color: #4ade80; background: #0a2a16; color: #bbf7d0; }
 
         /* Lightboxes: destructive confirmations and success notices. */
         .lightbox {
@@ -891,18 +894,7 @@
         </main>
     @endauth
 
-    @if (session('error'))
-        <div class="toast toast-error" id="app-error-toast" role="alert">
-            <span>{{ session('error') }}</span>
-            <button type="button" aria-label="Fechar" onclick="this.closest('.toast').remove()">&times;</button>
-        </div>
-        <script>
-            setTimeout(function () {
-                var el = document.getElementById('app-error-toast');
-                if (el) el.remove();
-            }, 7000);
-        </script>
-    @endif
+    <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
     @if (session('lightbox'))
         <div class="lightbox" id="status-lightbox" role="dialog" aria-modal="true" aria-labelledby="status-lightbox-title">
@@ -999,6 +991,30 @@
                 if (event.key === 'Escape') closeMenus(null);
             });
         })();
+    </script>
+
+    <script>
+        window.vaifToast = function (message, type) {
+            var stack = document.getElementById('toast-stack');
+            if (!stack) { if (window.console) console.warn(message); return; }
+            var el = document.createElement('div');
+            el.className = 'toast ' + (type === 'success' ? 'toast-success' : 'toast-error');
+            el.setAttribute('role', 'alert');
+            var span = document.createElement('span');
+            span.textContent = message;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('aria-label', 'Fechar');
+            btn.innerHTML = '&times;';
+            btn.addEventListener('click', function () { el.remove(); });
+            el.appendChild(span);
+            el.appendChild(btn);
+            stack.appendChild(el);
+            setTimeout(function () { el.remove(); }, 7000);
+        };
+        @if (session('error'))
+            window.vaifToast(@json(session('error')), 'error');
+        @endif
     </script>
 
     @stack('scripts')

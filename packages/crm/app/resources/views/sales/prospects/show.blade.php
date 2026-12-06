@@ -117,11 +117,11 @@
             <button type="submit" class="btn btn--small">Mover estágio</button>
         </form>
 
-        <p class="meta" style="margin-top:8px;">O estágio Adquirido é concluído pelo handoff, disponível quando o prospect está em Proposta.</p>
+        <p class="meta" style="margin-top:8px;">“Adquirido” marca o lead como fechado. Para criar o cliente e o contrato, use o handoff em Proposta (ou abaixo, quando ainda não houver cliente).</p>
     </details>
 </div>
 
-@if ($prospect->stage_key === 'proposta' && $prospect->artist_id === null && $prospect->handoff_at === null)
+@if (in_array($prospect->stage_key, ['proposta', 'ganho'], true) && $prospect->artist_id === null && $prospect->handoff_at === null)
 <div class="panel" style="margin-top:18px;">
     <h2 class="section-title" style="margin-top:0;">Handoff</h2>
     <p class="meta" style="margin-bottom:14px;">Conclua o handoff para criar o cliente, o contrato e o checklist de onboarding. Para 697, os campos de artista são ignorados.</p>

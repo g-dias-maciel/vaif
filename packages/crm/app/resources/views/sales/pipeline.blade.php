@@ -178,16 +178,26 @@
                             },
                             body: JSON.stringify({ stage_key: targetStage })
                         }).then(function (resp) {
-                            if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                            return resp.json();
-                        }).then(function (data) {
-                            if (!data.ok) throw new Error(data.error || 'erro');
-                        }).catch(function () {
+                            return resp.json().catch(function () { return {}; }).then(function (body) {
+                                return { ok: resp.ok, body: body || {} };
+                            });
+                        }).then(function (result) {
+                            if (result.ok && result.body.ok !== false) return;
+                            var body = result.body || {};
+                            var message = body.error
+                                || (body.errors && body.errors.stage_key && body.errors.stage_key[0])
+                                || body.message
+                                || 'Não foi possível mover o lead. Tente novamente.';
+                            throw new Error(message);
+                        }).catch(function (err) {
                             if (previousBody) previousBody.appendChild(card);
                             var revertCol = previousBody ? previousBody.closest('.kanban-col') : null;
                             card.dataset.stage = revertCol ? revertCol.dataset.stage : '';
                             updateCounts();
-                            alert('Não foi possível mover o lead. Tente novamente.');
+                            var message = err && err.message ? err.message : 'Não foi possível mover o lead. Tente novamente.';
+                            if (window.vaifToast) {
+                                window.vaifToast(message, 'error');
+                            }
                         });
                     });
                 });
