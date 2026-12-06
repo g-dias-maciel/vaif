@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ReactivationStatus;
+
 use App\Enums\ProspectStatus;
 
 use App\Enums\CallOutcome;
@@ -228,7 +230,7 @@ class SalesPagesTest extends TestCase
 
         $this->assertTrue($prospect->isBacklog());
         $this->assertSame(CallOutcome::NoShow, $prospect->call_outcome);
-        $this->assertSame(Prospect::REACTIVATION_QUEUED, $prospect->reactivation_status);
+        $this->assertSame(ReactivationStatus::Queued, $prospect->reactivation_status);
         $this->assertNotNull($prospect->call_outcome_at);
     }
 
@@ -275,7 +277,7 @@ class SalesPagesTest extends TestCase
         $archived->refresh();
 
         $this->assertTrue($archived->isActive());
-        $this->assertSame(Prospect::REACTIVATION_REACTIVATED, $archived->reactivation_status);
+        $this->assertSame(ReactivationStatus::Reactivated, $archived->reactivation_status);
     }
 
     public function test_a_client_shows_its_plan_badge_instead_of_the_lead_band(): void

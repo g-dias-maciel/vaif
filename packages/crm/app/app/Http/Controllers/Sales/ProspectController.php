@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Sales;
 
+use App\Enums\ReactivationStatus;
+
 use App\Enums\ProspectStatus;
 
 use App\Enums\CallOutcome;
@@ -319,7 +321,7 @@ class ProspectController extends Controller
             $attributes['next_action_at'] = now()->addDay();
         } elseif ($outcome === CallOutcome::NoShow) {
             $attributes['status'] = ProspectStatus::Backlog;
-            $attributes['reactivation_status'] = Prospect::REACTIVATION_QUEUED;
+            $attributes['reactivation_status'] = ReactivationStatus::Queued;
             $attributes['next_action_at'] = now()->addDays(2);
         } elseif ($outcome === CallOutcome::Rescheduled) {
             $attributes['next_action_at'] = now()->addDays(2);

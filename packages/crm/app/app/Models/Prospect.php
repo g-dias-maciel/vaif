@@ -6,6 +6,7 @@ use App\Domain\Sales\LeadQualification;
 use App\Enums\CallOutcome;
 use App\Enums\ContractStatus;
 use App\Enums\ProspectStatus;
+use App\Enums\ReactivationStatus;
 use App\Enums\RevenueBand;
 use App\Enums\StageKey;
 use App\Support\BrazilianPhone;
@@ -25,13 +26,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Prospect extends Model
 {
     use HasUuids;
-
-    // Lifecycle of a lead in the reactivation pool.
-    public const REACTIVATION_QUEUED = 'queued';
-
-    public const REACTIVATION_CONTACTED = 'contacted';
-
-    public const REACTIVATION_REACTIVATED = 'reactivated';
 
     public $incrementing = false;
 
@@ -114,6 +108,7 @@ class Prospect extends Model
         'stage_key' => StageKey::class,
         'call_outcome' => CallOutcome::class,
         'status' => ProspectStatus::class,
+        'reactivation_status' => ReactivationStatus::class,
         'revenue_band' => RevenueBand::class,
         'booked_call_at' => 'datetime',
         'call_outcome_at' => 'datetime',

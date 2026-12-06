@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Sales;
 
+use App\Enums\ReactivationStatus;
+
 use App\Enums\ProspectStatus;
 
 use App\Enums\CallOutcome;
@@ -96,7 +98,7 @@ class BacklogController extends Controller
         $prospect->update([
             'status' => ProspectStatus::Active,
             'stage_key' => 'novo',
-            'reactivation_status' => Prospect::REACTIVATION_REACTIVATED,
+            'reactivation_status' => ReactivationStatus::Reactivated,
             'next_action_at' => now()->addDay(),
             'owner_id' => $prospect->owner_id ?? $request->user()->id,
         ]);
