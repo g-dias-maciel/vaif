@@ -111,23 +111,21 @@
                         <td>{{ $expense->recurrenceLabel() }}</td>
                         <td><x-money :cents="$expense->amount_cents" /></td>
                         <td>
-                            <div class="fin-actions" style="align-items:center;">
+                            <x-menu>
                                 @if ($expense->status === 'pending')
                                     <form method="post" action="{{ route('finance.expenses.paid', $expense) }}">
                                         @csrf
-                                        <button type="submit" class="btn btn--small">Pagar</button>
+                                        <button type="submit" class="menu__item"><x-icon name="check" /> Pagar</button>
                                     </form>
                                 @endif
-                                <x-menu>
-                                    <a class="menu__item" href="{{ route('finance.expenses.edit', ['expense' => $expense, 'return_to' => url()->full()]) }}"><x-icon name="edit" /> Editar</a>
-                                    @if ($expense->status === 'pending')
-                                        <form method="post" action="{{ route('finance.expenses.cancel', $expense) }}" onsubmit="return confirm('Cancelar esta despesa?');">
-                                            @csrf
-                                            <button type="submit" class="menu__item is-danger"><x-icon name="x" /> Cancelar</button>
-                                        </form>
-                                    @endif
-                                </x-menu>
-                            </div>
+                                <a class="menu__item" href="{{ route('finance.expenses.edit', ['expense' => $expense, 'return_to' => url()->full()]) }}"><x-icon name="edit" /> Editar</a>
+                                @if ($expense->status === 'pending')
+                                    <form method="post" action="{{ route('finance.expenses.cancel', $expense) }}" onsubmit="return confirm('Cancelar esta despesa?');">
+                                        @csrf
+                                        <button type="submit" class="menu__item is-danger"><x-icon name="x" /> Cancelar</button>
+                                    </form>
+                                @endif
+                            </x-menu>
                         </td>
                     </tr>
                 @endforeach

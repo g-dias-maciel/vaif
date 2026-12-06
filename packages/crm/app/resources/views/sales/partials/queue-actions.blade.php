@@ -8,40 +8,44 @@
 @endphp
 
 <div class="queue-actions-inner">
-    @if ($action === 'call')
-        <form method="post" action="{{ route('sales.prospects.outcome', $prospect) }}">
-            @csrf
-            <input type="hidden" name="outcome" value="attended">
-            <button class="btn btn--icon btn--icon-ok" type="submit" title="Compareceu" aria-label="Compareceu"><x-icon name="check" /></button>
-        </form>
-        <form method="post" action="{{ route('sales.prospects.outcome', $prospect) }}">
-            @csrf
-            <input type="hidden" name="outcome" value="no_show">
-            <button class="btn btn--icon" type="submit" title="Não veio" aria-label="Não veio"><x-icon name="x" /></button>
-        </form>
-        <form method="post" action="{{ route('sales.prospects.outcome', $prospect) }}">
-            @csrf
-            <input type="hidden" name="outcome" value="rescheduled">
-            <button class="btn btn--icon btn--icon-neutral" type="submit" title="Reagendar" aria-label="Reagendar"><x-icon name="calendar" /></button>
-        </form>
-    @endif
+    <x-menu>
+        @if ($action === 'call')
+            <form method="post" action="{{ route('sales.prospects.outcome', $prospect) }}">
+                @csrf
+                <input type="hidden" name="outcome" value="attended">
+                <button type="submit" class="menu__item"><x-icon name="check" /> Compareceu</button>
+            </form>
+            <form method="post" action="{{ route('sales.prospects.outcome', $prospect) }}">
+                @csrf
+                <input type="hidden" name="outcome" value="no_show">
+                <button type="submit" class="menu__item is-danger"><x-icon name="x" /> Não veio</button>
+            </form>
+            <form method="post" action="{{ route('sales.prospects.outcome', $prospect) }}">
+                @csrf
+                <input type="hidden" name="outcome" value="rescheduled">
+                <button type="submit" class="menu__item"><x-icon name="calendar" /> Reagendar</button>
+            </form>
+        @endif
 
-    @if ($action === 'reactivate')
-        <form method="post" action="{{ route('sales.backlog.promote', $prospect) }}">
-            @csrf
-            <button class="btn btn--icon btn--icon-ok" type="submit" title="Reativar" aria-label="Reativar"><x-icon name="rotate" /></button>
-        </form>
-    @endif
+        @if ($action === 'reactivate')
+            <form method="post" action="{{ route('sales.backlog.promote', $prospect) }}">
+                @csrf
+                <button type="submit" class="menu__item"><x-icon name="rotate" /> Reativar</button>
+            </form>
+        @endif
 
-    <a class="btn btn--icon btn--icon-neutral" href="{{ route('sales.prospects.draft', ['prospect' => $prospect, 'kind' => $kind]) }}" title="Sugerir mensagem" aria-label="Sugerir mensagem"><x-icon name="message" /></a>
+        <a class="menu__item" href="{{ route('sales.prospects.draft', ['prospect' => $prospect, 'kind' => $kind]) }}"><x-icon name="message" /> Sugerir mensagem</a>
+
+        @if (! $prospect->hasChatStarted())
+            <form method="post" action="{{ route('sales.prospects.check-chat', $prospect) }}">
+                @csrf
+                <button type="submit" class="menu__item"><x-icon name="phone" /> Ver conversa</button>
+            </form>
+        @endif
+    </x-menu>
 
     @if ($prospect->hasChatStarted())
-        <span class="chat-flag" title="Conversa já iniciada no WhatsApp">chat ✓</span>
-    @else
-        <form method="post" action="{{ route('sales.prospects.check-chat', $prospect) }}">
-            @csrf
-            <button class="btn btn--icon btn--icon-neutral" type="submit" title="Ver conversa no WhatsApp" aria-label="Ver conversa"><x-icon name="phone" /></button>
-        </form>
+        <span class="chat-flag" title="Conversa já iniciada no WhatsApp">✓</span>
     @endif
 
     @include('sales.partials.assign', ['prospect' => $prospect])

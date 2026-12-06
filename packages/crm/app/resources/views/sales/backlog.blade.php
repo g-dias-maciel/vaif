@@ -87,13 +87,13 @@
                         <td>{{ $prospect->last_contact_at?->format('d/m/Y') ?? 'sem contato' }}</td>
                         <td>{{ $prospect->owner?->name ?? '—' }}</td>
                         <td>
-                            <div class="queue-actions-inner">
+                            <x-menu>
                                 <form method="post" action="{{ route('sales.backlog.promote', $prospect) }}">
                                     @csrf
-                                    <button type="submit" class="btn btn--small">Reativar</button>
+                                    <button type="submit" class="menu__item"><x-icon name="rotate" /> Reativar</button>
                                 </form>
-                                <a class="btn btn--ghost btn--small" href="{{ route('sales.prospects.draft', ['prospect' => $prospect, 'kind' => 'reactivation']) }}">Sugerir msg</a>
-                            </div>
+                                <a class="menu__item" href="{{ route('sales.prospects.draft', ['prospect' => $prospect, 'kind' => 'reactivation']) }}"><x-icon name="message" /> Sugerir msg</a>
+                            </x-menu>
                         </td>
                     </tr>
                 @endforeach

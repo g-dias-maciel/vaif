@@ -134,25 +134,25 @@
                             <td><x-money :cents="$entry['paid_cents']" /></td>
                             <td><x-money :cents="$entry['balance_cents']" /></td>
                             <td>
-                                <div class="fin-actions">
-                                    @if ($entry['invoice'])
+                                @if ($entry['invoice'])
+                                    <x-menu>
                                         @if ($entry['is_draft'])
                                             <form method="post" action="{{ route('finance.invoices.approve', $entry['invoice']) }}">
                                                 @csrf
                                                 <input type="hidden" name="return_to" value="{{ url()->full() }}">
-                                                <button type="submit" class="btn btn--small" onclick="return confirm('Aprovar e enviar esta fatura pelo WhatsApp?');">Aprovar</button>
+                                                <button type="submit" class="menu__item" onclick="return confirm('Aprovar e enviar esta fatura pelo WhatsApp?');"><x-icon name="send" /> Aprovar e enviar</button>
                                             </form>
-                                            <a href="{{ route('finance.invoices.edit', ['invoice' => $entry['invoice'], 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
+                                            <a class="menu__item" href="{{ route('finance.invoices.edit', ['invoice' => $entry['invoice'], 'return_to' => url()->full()]) }}"><x-icon name="edit" /> Editar</a>
                                         @elseif ($entry['can_remind'])
                                             <form method="post" action="{{ route('finance.invoices.remind', $entry['invoice']) }}">
                                                 @csrf
                                                 <input type="hidden" name="return_to" value="{{ url()->full() }}">
-                                                <button type="submit" class="btn btn--small" onclick="return confirm('Enviar cobrança de atraso?');">Cobrar atraso</button>
+                                                <button type="submit" class="menu__item" onclick="return confirm('Enviar cobrança de atraso?');"><x-icon name="bell" /> Cobrar atraso</button>
                                             </form>
                                         @endif
-                                        <a href="{{ route('finance.invoices.show', ['invoice' => $entry['invoice'], 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Abrir" aria-label="Abrir"><x-icon name="eye" /></a>
-                                    @endif
-                                </div>
+                                        <a class="menu__item" href="{{ route('finance.invoices.show', ['invoice' => $entry['invoice'], 'return_to' => url()->full()]) }}"><x-icon name="eye" /> Abrir</a>
+                                    </x-menu>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
@@ -232,19 +232,21 @@
                             <td><span class="fin-badge fin-badge--{{ $expense->statusTone() }}">{{ $expense->statusLabel() }}</span></td>
                             <td><x-money :cents="$expense->amount_cents" /></td>
                             <td>
-                                <div class="fin-actions">
-                                    <a href="{{ route('finance.expenses.edit', ['expense' => $expense, 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
+                                <x-menu>
                                     @if ($expense->status === 'pending')
                                         <form method="post" action="{{ route('finance.expenses.paid', $expense) }}">
                                             @csrf
-                                            <button type="submit" class="btn btn--small">Pagar</button>
-                                        </form>
-                                        <form method="post" action="{{ route('finance.expenses.cancel', $expense) }}" onsubmit="return confirm('Cancelar esta despesa?');">
-                                            @csrf
-                                            <button type="submit" class="btn btn--small btn--icon" title="Cancelar" aria-label="Cancelar"><x-icon name="x" /></button>
+                                            <button type="submit" class="menu__item"><x-icon name="check" /> Pagar</button>
                                         </form>
                                     @endif
-                                </div>
+                                    <a class="menu__item" href="{{ route('finance.expenses.edit', ['expense' => $expense, 'return_to' => url()->full()]) }}"><x-icon name="edit" /> Editar</a>
+                                    @if ($expense->status === 'pending')
+                                        <form method="post" action="{{ route('finance.expenses.cancel', $expense) }}" onsubmit="return confirm('Cancelar esta despesa?');">
+                                            @csrf
+                                            <button type="submit" class="menu__item is-danger"><x-icon name="x" /> Cancelar</button>
+                                        </form>
+                                    @endif
+                                </x-menu>
                             </td>
                         </tr>
                     @endforeach

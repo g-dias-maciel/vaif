@@ -116,23 +116,21 @@
                             @endif
                         </td>
                         <td>
-                            <div class="fin-actions" style="align-items:center;">
+                            <x-menu>
                                 @if ($contract)
                                     @if (! $isFormer)
                                         @if ($contract->isPix())
-                                            <a href="{{ route('finance.invoices.create', ['contract' => $contract->id, 'return_to' => url()->full()]) }}" class="btn btn--small">Cobrança</a>
+                                            <a class="menu__item" href="{{ route('finance.invoices.create', ['contract' => $contract->id, 'return_to' => url()->full()]) }}"><x-icon name="cash" /> Cobrança</a>
                                         @else
-                                            <a href="{{ route('finance.payments.index', ['contract' => $contract->id, 'return_to' => url()->full()]) }}" class="btn btn--small">Registrar cartão</a>
+                                            <a class="menu__item" href="{{ route('finance.payments.index', ['contract' => $contract->id, 'return_to' => url()->full()]) }}"><x-icon name="cash" /> Registrar cartão</a>
                                         @endif
                                     @endif
-                                    <x-menu>
-                                        <a class="menu__item" href="{{ route('finance.contracts.edit', ['contract' => $contract, 'return_to' => url()->full()]) }}"><x-icon name="edit" /> Editar</a>
-                                        <a class="menu__item" href="{{ route('sales.prospects.show', $prospect) }}"><x-icon name="external" /> Prospect</a>
-                                    </x-menu>
+                                    <a class="menu__item" href="{{ route('finance.contracts.edit', ['contract' => $contract, 'return_to' => url()->full()]) }}"><x-icon name="edit" /> Editar</a>
+                                    <a class="menu__item" href="{{ route('sales.prospects.show', $prospect) }}"><x-icon name="external" /> Prospect</a>
                                 @else
-                                    <a href="{{ route('finance.contracts.create', ['prospect' => $prospect, 'return_to' => url()->full()]) }}" class="btn btn--small">Vincular contrato</a>
+                                    <a class="menu__item" href="{{ route('finance.contracts.create', ['prospect' => $prospect, 'return_to' => url()->full()]) }}"><x-icon name="plus" /> Vincular contrato</a>
                                 @endif
-                            </div>
+                            </x-menu>
                         </td>
                     </tr>
                 @endforeach
