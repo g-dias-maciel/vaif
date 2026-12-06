@@ -75,9 +75,26 @@ class DashboardController extends Controller
 
     public function clients(Request $request)
     {
-        $query = Prospect::query()
-            ->where('status', Prospect::STATUS_ACTIVE)
-            ->with(['activeContract', 'artist'])
+        $view = $request->query('view') === 'former' ? 'former' : 'active';
+
+        if ($view === 'former') {
+            // Old clients: at least one ended/churned contract and no active one.
+            $query = Prospect::query()
+                ->whereHas('contracts', fn ($q) => $q->whereIn('status', [ProspectContract::STATUS_ENDED, ProspectContract::STATUS_CHURNED]))
+                ->whereDoesntHave('contracts', fn ($q) => $q->where('status', ProspectContract::STATUS_ACTIVE))
+                ->with(['artist', 'contracts' => fn ($q) => $q->orderByDesc('end_date')->orderByDesc('start_date')]);
+        } else {
+            // Active clients (active contract) plus leads with no contract yet.
+            $query = Prospect::query()
+                ->where('status', Prospect::STATUS_ACTIVE)
+                ->where(function ($inner) {
+                    $inner->whereHas('contracts', fn ($q) => $q->where('status', ProspectContract::STATUS_ACTIVE))
+                        ->orWhereDoesntHave('contracts');
+                })
+                ->with(['activeContract', 'artist']);
+        }
+
+        $query
             ->when($request->filled('q'), function ($query) use ($request): void {
                 $term = '%'.trim((string) $request->input('q')).'%';
                 $query->where(function ($inner) use ($term): void {
@@ -86,14 +103,14 @@ class DashboardController extends Controller
                         ->orWhere('whatsapp_e164', 'like', $term);
                 });
             })
-            ->when($request->filled('mode'), function ($query) use ($request): void {
+            ->when($view === 'active' && $request->filled('mode'), function ($query) use ($request): void {
                 $query->whereHas('contracts', function ($inner) use ($request): void {
                     $inner->where('status', ProspectContract::STATUS_ACTIVE)
                         ->where('billing_mode', $request->input('mode'));
                 });
             })
-            ->when($request->boolean('without_contract'), function ($query): void {
-                $query->whereDoesntHave('contracts', fn ($inner) => $inner->where('status', ProspectContract::STATUS_ACTIVE));
+            ->when($view === 'active' && $request->boolean('without_contract'), function ($query): void {
+                $query->whereDoesntHave('contracts');
             })
             ->orderBy('name');
 
@@ -103,6 +120,10 @@ class DashboardController extends Controller
         $mrr = (int) (clone $active)->sum('monthly_value_cents');
         $withoutContract = Prospect::query()
             ->where('status', Prospect::STATUS_ACTIVE)
+            ->whereDoesntHave('contracts')
+            ->count();
+        $formerCount = Prospect::query()
+            ->whereHas('contracts', fn ($q) => $q->whereIn('status', [ProspectContract::STATUS_ENDED, ProspectContract::STATUS_CHURNED]))
             ->whereDoesntHave('contracts', fn ($q) => $q->where('status', ProspectContract::STATUS_ACTIVE))
             ->count();
 
@@ -110,6 +131,8 @@ class DashboardController extends Controller
             'prospects' => $prospects,
             'mrr' => $mrr,
             'withoutContract' => $withoutContract,
+            'formerCount' => $formerCount,
+            'view' => $view,
             'today' => Carbon::today(),
         ]);
     }

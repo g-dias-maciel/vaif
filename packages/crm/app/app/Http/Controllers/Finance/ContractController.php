@@ -230,6 +230,42 @@ class ContractController extends Controller
         ];
     }
 
+    /**
+     * Finish an active contract: mark it ended/churned, clear the next billing
+     * dates and record it on the client timeline. The client then shows in the
+     * "Antigos clientes" view (contract-driven; the lead record is untouched).
+     */
+    public function finish(Request $request, ProspectContract $contract): RedirectResponse
+    {
+        $data = $request->validate([
+            'outcome' => ['nullable', 'in:ended,churned'],
+        ]);
+
+        $status = $data['outcome'] ?? ProspectContract::STATUS_ENDED;
+
+        $contract->update([
+            'status' => $status,
+            'end_date' => $contract->end_date ?? now()->toDateString(),
+            'next_invoice_at' => null,
+            'next_charge_at' => null,
+        ]);
+
+        $prospect = $contract->prospect;
+
+        $prospect->activities()->create([
+            'user_id' => $request->user()?->id,
+            'type' => ProspectActivity::TYPE_CONTRACT,
+            'title' => $status === ProspectContract::STATUS_CHURNED ? 'Contrato encerrado (churn)' : 'Contrato encerrado',
+            'body' => $contract->planLabel().' — encerrado em '.now()->format('d/m/Y'),
+            'metadata' => ['contract_id' => $contract->id, 'status' => $status],
+            'completed_at' => now(),
+        ]);
+
+        return redirect()
+            ->to(FinanceNavigation::backUrl($request->input('return_to'), route('finance.clients')))
+            ->with('status', 'Contrato encerrado. Cliente movido para antigos clientes.');
+    }
+
     public function generateInvoice(
         Request $request,
         ProspectContract $contract,

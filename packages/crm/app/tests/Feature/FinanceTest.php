@@ -359,6 +359,47 @@ class FinanceTest extends TestCase
     /**
      * @param  array<string, mixed>  $overrides
      */
+    public function test_finishing_a_contract_moves_the_client_to_old_clients(): void
+    {
+        $contract = $this->contract();
+
+        $this->actingAs($this->staff)
+            ->post(route('finance.contracts.finish', $contract), ['outcome' => 'ended'])
+            ->assertRedirect();
+
+        $contract->refresh();
+        $this->assertSame(ProspectContract::STATUS_ENDED, $contract->status);
+        $this->assertNotNull($contract->end_date);
+        $this->assertNull($contract->next_invoice_at);
+        $this->assertNull($contract->next_charge_at);
+
+        $this->actingAs($this->staff)
+            ->get(route('finance.clients'))
+            ->assertOk()
+            ->assertDontSee('Cliente Financeiro');
+
+        $this->actingAs($this->staff)
+            ->get(route('finance.clients', ['view' => 'former']))
+            ->assertOk()
+            ->assertSee('Cliente Financeiro')
+            ->assertSee('Encerrado');
+    }
+
+    public function test_active_contracts_stay_on_the_active_clients_view(): void
+    {
+        $this->contract();
+
+        $this->actingAs($this->staff)
+            ->get(route('finance.clients'))
+            ->assertOk()
+            ->assertSee('Cliente Financeiro');
+
+        $this->actingAs($this->staff)
+            ->get(route('finance.clients', ['view' => 'former']))
+            ->assertOk()
+            ->assertDontSee('Cliente Financeiro');
+    }
+
     private function contract(array $overrides = []): ProspectContract
     {
         return $this->prospect->contracts()->create(array_merge([

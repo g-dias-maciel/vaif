@@ -247,6 +247,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/contracts/{contract}/edit', [FinanceContractController::class, 'edit'])->name('contracts.edit');
         Route::put('/contracts/{contract}', [FinanceContractController::class, 'update'])->name('contracts.update');
         Route::post('/contracts/{contract}/generate-invoice', [FinanceContractController::class, 'generateInvoice'])->name('contracts.generate-invoice');
+        Route::post('/contracts/{contract}/finish', [FinanceContractController::class, 'finish'])->name('contracts.finish');
 
         Route::get('/invoices', [FinanceInvoiceController::class, 'index'])->name('invoices.index');
         Route::get('/invoices/create', [FinanceInvoiceController::class, 'create'])->name('invoices.create');

@@ -47,6 +47,14 @@
                     <button type="submit" class="btn btn--small">Gerar cobrança</button>
                 </form>
             @endif
+            @if ($editing && $contract->status === 'active')
+                <form method="post" action="{{ route('finance.contracts.finish', $contract) }}" onsubmit="return confirm('Encerrar este contrato? O cliente vai para Antigos clientes se não houver outro contrato ativo.');">
+                    @csrf
+                    <input type="hidden" name="return_to" value="{{ url()->full() }}">
+                    <input type="hidden" name="outcome" value="ended">
+                    <button type="submit" class="btn btn--ghost btn--small" style="color:#fca5a5;border-color:rgba(252,165,165,.45);">Encerrar contrato</button>
+                </form>
+            @endif
         </div>
     </div>
 
