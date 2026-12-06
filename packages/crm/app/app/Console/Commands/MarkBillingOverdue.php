@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\InvoiceStatus;
 use App\Models\BillingInvoice;
 use Illuminate\Console\Command;
 
@@ -24,7 +25,7 @@ class MarkBillingOverdue extends Command
             : now()->startOfDay();
 
         $query = BillingInvoice::query()
-            ->where('status', BillingInvoice::STATUS_SENT)
+            ->where('status', InvoiceStatus::Sent->value)
             ->whereDate('due_date', '<', $asOf->toDateString())
             ->whereColumn('paid_cents', '<', 'amount_cents');
 
@@ -42,7 +43,7 @@ class MarkBillingOverdue extends Command
             return self::SUCCESS;
         }
 
-        $query->update(['status' => BillingInvoice::STATUS_OVERDUE]);
+        $query->update(['status' => InvoiceStatus::Overdue->value]);
 
         $this->info("{$count} cobrança(s) marcadas como atrasadas.");
 

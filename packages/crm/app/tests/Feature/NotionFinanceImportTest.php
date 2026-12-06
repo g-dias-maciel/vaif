@@ -2,6 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ExpenseCategory;
+use App\Enums\ExpenseStatus;
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentSource;
 use App\Models\BillingExpense;
 use App\Models\BillingInvoice;
 use App\Models\BillingPayment;
@@ -79,22 +84,22 @@ class NotionFinanceImportTest extends TestCase
 
         $paid = BillingInvoice::where('external_ref', 'notion:entrada:entrada-paid')->firstOrFail();
         $this->assertSame(100_000, $paid->amount_cents);
-        $this->assertSame(BillingInvoice::STATUS_PAID, $paid->status);
+        $this->assertSame(InvoiceStatus::Paid, $paid->status);
         $this->assertSame(100_000, $paid->paid_cents);
-        $this->assertSame(BillingInvoice::METHOD_PIX, $paid->payment_method);
+        $this->assertSame(PaymentMethod::Pix, $paid->payment_method);
         $this->assertSame('Cliente Pago', $paid->prospect->name);
 
         $unpaid = BillingInvoice::where('external_ref', 'notion:entrada:entrada-unpaid')->firstOrFail();
         $this->assertSame(50_000, $unpaid->amount_cents);
-        $this->assertSame(BillingInvoice::METHOD_CREDIT_CARD, $unpaid->payment_method);
-        $this->assertNotSame(BillingInvoice::STATUS_PAID, $unpaid->status);
+        $this->assertSame(PaymentMethod::CreditCard, $unpaid->payment_method);
+        $this->assertNotSame(InvoiceStatus::Paid, $unpaid->status);
         $this->assertSame(0, $unpaid->paid_cents);
 
         $instagram = BillingInvoice::where('external_ref', 'notion:entrada:entrada-instagram')->firstOrFail();
         $this->assertSame('Cliente Instagram Antigo', $instagram->prospect->name);
-        $this->assertSame(BillingInvoice::METHOD_OTHER, $instagram->payment_method);
+        $this->assertSame(PaymentMethod::Other, $instagram->payment_method);
 
-        $this->assertSame(2, BillingPayment::where('source', BillingPayment::SOURCE_NOTION)->count());
+        $this->assertSame(2, BillingPayment::where('source', PaymentSource::Notion)->count());
         $this->assertDatabaseHas('billing_payments', [
             'external_ref' => 'notion:entrada:entrada-paid:payment',
             'source' => 'notion',
@@ -109,13 +114,13 @@ class NotionFinanceImportTest extends TestCase
         $canva = BillingExpense::where('notion_page_id', 'saida-canva')->firstOrFail();
         $this->assertSame('Canva', $canva->description);
         $this->assertSame(5_000, $canva->amount_cents);
-        $this->assertSame(BillingExpense::CATEGORY_SOFTWARE, $canva->category);
-        $this->assertSame(BillingExpense::STATUS_PAID, $canva->status);
+        $this->assertSame(ExpenseCategory::Software, $canva->category);
+        $this->assertSame(ExpenseStatus::Paid, $canva->status);
         $this->assertSame('2026-11-01', $canva->competence_month->toDateString());
         $this->assertSame(1, $canva->created_by);
 
         $facebook = BillingExpense::where('notion_page_id', 'saida-facebook')->firstOrFail();
-        $this->assertSame(BillingExpense::CATEGORY_ADS, $facebook->category);
+        $this->assertSame(ExpenseCategory::Ads, $facebook->category);
         $this->assertSame(20_000, $facebook->amount_cents);
         $this->assertSame('2026-11-30', $facebook->due_date->toDateString());
 

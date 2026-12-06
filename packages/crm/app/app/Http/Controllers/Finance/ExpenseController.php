@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Enums\ExpenseCategory;
+use App\Enums\ExpenseRecurrence;
+use App\Enums\ExpenseStatus;
+use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Models\BillingExpense;
 use App\Models\FinancePartner;
@@ -46,13 +50,13 @@ class ExpenseController extends Controller
 
         $base = BillingExpense::query()
             ->whereBetween('competence_month', [$start->toDateString(), $end->toDateString()])
-            ->where('status', '!=', BillingExpense::STATUS_CANCELLED);
+            ->where('status', '!=', ExpenseStatus::Cancelled->value);
 
         $summary = [
             'total' => (int) (clone $base)->sum('amount_cents'),
-            'paid' => (int) (clone $base)->where('status', BillingExpense::STATUS_PAID)->sum('amount_cents'),
-            'pending' => (int) (clone $base)->where('status', BillingExpense::STATUS_PENDING)->sum('amount_cents'),
-            'overdue' => (int) (clone $base)->where('status', BillingExpense::STATUS_PENDING)
+            'paid' => (int) (clone $base)->where('status', ExpenseStatus::Paid->value)->sum('amount_cents'),
+            'pending' => (int) (clone $base)->where('status', ExpenseStatus::Pending->value)->sum('amount_cents'),
+            'overdue' => (int) (clone $base)->where('status', ExpenseStatus::Pending->value)
                 ->whereDate('due_date', '<', now()->toDateString())
                 ->sum('amount_cents'),
         ];
@@ -71,10 +75,10 @@ class ExpenseController extends Controller
 
         return view('finance.expenses.form', [
             'expense' => new BillingExpense([
-                'status' => BillingExpense::STATUS_PENDING,
-                'category' => BillingExpense::CATEGORY_OTHER,
-                'recurrence' => BillingExpense::RECURRENCE_ONE_OFF,
-                'payment_method' => BillingExpense::METHOD_PIX,
+                'status' => ExpenseStatus::Pending,
+                'category' => ExpenseCategory::Other,
+                'recurrence' => ExpenseRecurrence::OneOff,
+                'payment_method' => PaymentMethod::Pix,
                 'competence_month' => $month->toDateString(),
                 'due_date' => now()->toDateString(),
             ]),
@@ -100,7 +104,7 @@ class ExpenseController extends Controller
                 $source->copy()->startOfMonth()->toDateString(),
                 $source->copy()->endOfMonth()->toDateString(),
             ])
-            ->where('status', '!=', BillingExpense::STATUS_CANCELLED)
+            ->where('status', '!=', ExpenseStatus::Cancelled->value)
             ->orderBy('due_date')
             ->orderBy('description')
             ->get();
@@ -122,7 +126,7 @@ class ExpenseController extends Controller
             'sourceTotal' => (int) $sourceExpenses->sum('amount_cents'),
             'alreadyCopied' => $alreadyCopied,
             'sourceHasMonthly' => $sourceExpenses->contains(
-                fn (BillingExpense $expense): bool => $expense->recurrence === BillingExpense::RECURRENCE_MONTHLY,
+                fn (BillingExpense $expense): bool => $expense->recurrence === ExpenseRecurrence::Monthly,
             ),
         ]);
     }
@@ -145,7 +149,7 @@ class ExpenseController extends Controller
                 $source->copy()->startOfMonth()->toDateString(),
                 $source->copy()->endOfMonth()->toDateString(),
             ])
-            ->where('status', '!=', BillingExpense::STATUS_CANCELLED)
+            ->where('status', '!=', ExpenseStatus::Cancelled->value)
             ->orderBy('due_date')
             ->orderBy('description')
             ->get();
@@ -211,11 +215,11 @@ class ExpenseController extends Controller
                     'competence_month' => $target->copy()->startOfMonth()->toDateString(),
                     'due_date' => $target->copy()->startOfMonth()->day($day)->toDateString(),
                     'paid_at' => null,
-                    'status' => BillingExpense::STATUS_PENDING,
+                    'status' => ExpenseStatus::Pending,
                     'payment_method' => $expense->payment_method,
                     'recurrence' => $markMonthly
-                        ? BillingExpense::RECURRENCE_MONTHLY
-                        : BillingExpense::RECURRENCE_ONE_OFF,
+                        ? ExpenseRecurrence::Monthly
+                        : ExpenseRecurrence::OneOff,
                     'recurrence_key' => $recurrenceKey,
                     'notes' => $notes !== '' ? $notes : null,
                     'created_by' => $request->user()?->id,
@@ -290,7 +294,7 @@ class ExpenseController extends Controller
     public function markPaid(BillingExpense $expense): RedirectResponse
     {
         $expense->update([
-            'status' => BillingExpense::STATUS_PAID,
+            'status' => ExpenseStatus::Paid,
             'paid_at' => $expense->paid_at ?? now()->toDateString(),
         ]);
 
@@ -299,7 +303,7 @@ class ExpenseController extends Controller
 
     public function cancel(BillingExpense $expense): RedirectResponse
     {
-        $expense->update(['status' => BillingExpense::STATUS_CANCELLED]);
+        $expense->update(['status' => ExpenseStatus::Cancelled]);
 
         return back()->with('status', 'Despesa cancelada.');
     }
@@ -338,14 +342,14 @@ class ExpenseController extends Controller
             'due_date' => ['required', 'date'],
             'paid_at' => ['nullable', 'date'],
             'status' => ['required', Rule::in([
-                BillingExpense::STATUS_PENDING,
-                BillingExpense::STATUS_PAID,
-                BillingExpense::STATUS_CANCELLED,
+                ExpenseStatus::Pending->value,
+                ExpenseStatus::Paid->value,
+                ExpenseStatus::Cancelled->value,
             ])],
             'payment_method' => ['nullable', Rule::in(array_keys(BillingExpense::methodOptions()))],
             'recurrence' => ['required', Rule::in([
-                BillingExpense::RECURRENCE_ONE_OFF,
-                BillingExpense::RECURRENCE_MONTHLY,
+                ExpenseRecurrence::OneOff->value,
+                ExpenseRecurrence::Monthly->value,
             ])],
             'paid_by_partner_id' => ['nullable', 'uuid', 'exists:finance_partners,id'],
             'notes' => ['nullable', 'string', 'max:5000'],
@@ -354,17 +358,17 @@ class ExpenseController extends Controller
         $month = Carbon::createFromFormat('Y-m', $data['competence_month'])->startOfMonth();
         $paidAt = $data['paid_at'] ?? null;
 
-        if ($data['status'] === BillingExpense::STATUS_PAID && blank($paidAt)) {
+        if ($data['status'] === ExpenseStatus::Paid->value && blank($paidAt)) {
             $paidAt = now()->toDateString();
         }
 
-        if ($data['status'] !== BillingExpense::STATUS_PAID) {
+        if ($data['status'] !== ExpenseStatus::Paid->value) {
             $paidAt = null;
         }
 
         $recurrenceKey = $expense?->recurrence_key;
 
-        if ($data['recurrence'] === BillingExpense::RECURRENCE_MONTHLY && blank($recurrenceKey)) {
+        if ($data['recurrence'] === ExpenseRecurrence::Monthly->value && blank($recurrenceKey)) {
             $recurrenceKey = (string) Str::uuid();
         }
 

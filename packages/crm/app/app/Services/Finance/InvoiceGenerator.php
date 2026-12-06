@@ -2,6 +2,9 @@
 
 namespace App\Services\Finance;
 
+use App\Enums\InvoiceDeliveryStatus;
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\ContractStatus;
 use App\Models\BillingInvoice;
 use App\Models\BillingSetting;
@@ -90,9 +93,9 @@ class InvoiceGenerator
                 'paid_cents' => 0,
                 'subtotal_cents' => $amount,
                 'discount_cents' => 0,
-                'status' => BillingInvoice::STATUS_DRAFT,
-                'payment_method' => BillingInvoice::METHOD_PIX,
-                'delivery_status' => BillingInvoice::DELIVERY_PENDING,
+                'status' => InvoiceStatus::Draft,
+                'payment_method' => PaymentMethod::Pix,
+                'delivery_status' => InvoiceDeliveryStatus::Pending,
                 'notes' => $contract->isMembersArea()
                     ? 'Plano 697 — área de membros.'
                     : null,

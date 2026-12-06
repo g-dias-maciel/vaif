@@ -2,6 +2,9 @@
 
 namespace App\Services\Finance;
 
+use App\Enums\ExpenseStatus;
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
 use App\Models\BillingExpense;
 use App\Models\BillingInvoice;
 use App\Models\BillingPayment;
@@ -104,7 +107,7 @@ class MonthlyFinanceReport
             ->whereBetween('period_start', [$rangeStart, $rangeEnd])
             ->get(['period_start', 'amount_cents', 'paid_cents', 'status'])
             ->each(function (BillingInvoice $invoice) use (&$buckets): void {
-                if ($invoice->status === BillingInvoice::STATUS_CANCELLED) {
+                if ($invoice->status === InvoiceStatus::Cancelled) {
                     return;
                 }
 
@@ -118,14 +121,14 @@ class MonthlyFinanceReport
                 $buckets[$key]['invoices_count']++;
 
                 if (in_array($invoice->status, [
-                    BillingInvoice::STATUS_DRAFT,
-                    BillingInvoice::STATUS_SENT,
-                    BillingInvoice::STATUS_OVERDUE,
+                    InvoiceStatus::Draft,
+                    InvoiceStatus::Sent,
+                    InvoiceStatus::Overdue,
                 ], true)) {
                     $buckets[$key]['receivable_cents'] += max(0, $invoice->amount_cents - $invoice->paid_cents);
                 }
 
-                if ($invoice->status === BillingInvoice::STATUS_DRAFT) {
+                if ($invoice->status === InvoiceStatus::Draft) {
                     $buckets[$key]['awaiting_approval_count']++;
                     $buckets[$key]['awaiting_approval_cents'] += $invoice->amount_cents;
                 }
@@ -144,9 +147,9 @@ class MonthlyFinanceReport
 
                 $buckets[$key]['received_cents'] += $payment->amount_cents;
 
-                if ($payment->method === BillingPayment::METHOD_CREDIT_CARD) {
+                if ($payment->method === PaymentMethod::CreditCard) {
                     $buckets[$key]['received_card_cents'] += $payment->amount_cents;
-                } elseif ($payment->method === BillingPayment::METHOD_PIX) {
+                } elseif ($payment->method === PaymentMethod::Pix) {
                     $buckets[$key]['received_pix_cents'] += $payment->amount_cents;
                 }
             });
@@ -162,7 +165,7 @@ class MonthlyFinanceReport
             })
             ->get(['competence_month', 'due_date', 'paid_at', 'amount_cents', 'status'])
             ->each(function (BillingExpense $expense) use (&$buckets, &$pendingByMonth): void {
-                if ($expense->status === BillingExpense::STATUS_CANCELLED) {
+                if ($expense->status === ExpenseStatus::Cancelled) {
                     return;
                 }
 
@@ -172,7 +175,7 @@ class MonthlyFinanceReport
                     $buckets[$competenceKey]['expenses_cents'] += $expense->amount_cents;
                     $buckets[$competenceKey]['expenses_count']++;
 
-                    if ($expense->status === BillingExpense::STATUS_PENDING) {
+                    if ($expense->status === ExpenseStatus::Pending) {
                         $buckets[$competenceKey]['payables_cents'] += $expense->amount_cents;
                         $pendingByMonth[$competenceKey][] = [
                             'due' => $expense->due_date,

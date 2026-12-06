@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Enums\InvoiceStatus;
 use App\Http\Controllers\Controller;
 use App\Models\BillingInvoice;
 use App\Models\Prospect;
@@ -26,17 +27,17 @@ class ClientController extends Controller
         ]);
 
         $contracts = $prospect->contracts;
-        $activeContract = $contracts->firstWhere('status', ProspectContract::STATUS_ACTIVE);
+        $activeContract = $contracts->firstWhere('status', \App\Enums\ContractStatus::Active);
         $currentContract = $activeContract ?? $contracts->first();
 
         $invoices = $prospect->invoices()->get();
         $payments = $prospect->payments()->with('invoice')->get();
 
-        $activeInvoices = $invoices->where('status', '!=', BillingInvoice::STATUS_CANCELLED);
+        $activeInvoices = $invoices->where('status', '!=', InvoiceStatus::Cancelled);
         $openInvoices = $invoices->filter(fn (BillingInvoice $invoice) => in_array($invoice->status, [
-            BillingInvoice::STATUS_DRAFT,
-            BillingInvoice::STATUS_SENT,
-            BillingInvoice::STATUS_OVERDUE,
+            InvoiceStatus::Draft,
+            InvoiceStatus::Sent,
+            InvoiceStatus::Overdue,
         ], true));
         $overdueInvoices = $invoices->filter(fn (BillingInvoice $invoice) => $invoice->isOverdue());
 
@@ -71,7 +72,7 @@ class ClientController extends Controller
             $key = $month->format('Y-m');
 
             $monthInvoices = $invoices->filter(
-                fn (BillingInvoice $invoice) => $invoice->status !== BillingInvoice::STATUS_CANCELLED
+                fn (BillingInvoice $invoice) => $invoice->status !== InvoiceStatus::Cancelled
                     && $invoice->period_start?->format('Y-m') === $key
             );
 
@@ -81,9 +82,9 @@ class ClientController extends Controller
                 ->sum('amount_cents');
             $balance = (int) $monthInvoices
                 ->filter(fn (BillingInvoice $invoice) => in_array($invoice->status, [
-                    BillingInvoice::STATUS_DRAFT,
-                    BillingInvoice::STATUS_SENT,
-                    BillingInvoice::STATUS_OVERDUE,
+                    InvoiceStatus::Draft,
+                    InvoiceStatus::Sent,
+                    InvoiceStatus::Overdue,
                 ], true))
                 ->sum(fn (BillingInvoice $invoice) => $invoice->balanceCents());
 

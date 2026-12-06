@@ -2,6 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ExpenseCategory;
+use App\Enums\ExpenseStatus;
+use App\Enums\InvoiceDeliveryStatus;
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentSource;
 use App\Mail\InvoiceApprovalDigest;
 use App\Models\BillingExpense;
 use App\Models\BillingInvoice;
@@ -55,19 +61,19 @@ class FinanceOverviewTest extends TestCase
         BillingPayment::create([
             'prospect_id' => $this->prospect->id,
             'amount_cents' => 100_000,
-            'method' => BillingPayment::METHOD_PIX,
+            'method' => PaymentMethod::Pix,
             'paid_at' => now()->toDateString(),
-            'source' => BillingPayment::SOURCE_MANUAL,
+            'source' => PaymentSource::Manual,
         ]);
 
         BillingExpense::create([
             'description' => 'Despesa do overview',
-            'category' => BillingExpense::CATEGORY_SOFTWARE,
+            'category' => ExpenseCategory::Software,
             'amount_cents' => 20_000,
             'competence_month' => now()->startOfMonth()->toDateString(),
             'due_date' => now()->toDateString(),
             'paid_at' => now()->toDateString(),
-            'status' => BillingExpense::STATUS_PAID,
+            'status' => ExpenseStatus::Paid,
         ]);
 
         $this->actingAs($this->staff);
@@ -117,21 +123,21 @@ class FinanceOverviewTest extends TestCase
 
         $expense = BillingExpense::create([
             'description' => 'Anúncio pago pelo Daniel',
-            'category' => BillingExpense::CATEGORY_ADS,
+            'category' => ExpenseCategory::Ads,
             'amount_cents' => 20_000,
             'competence_month' => now()->startOfMonth()->toDateString(),
             'due_date' => now()->toDateString(),
             'paid_at' => now()->toDateString(),
-            'status' => BillingExpense::STATUS_PAID,
+            'status' => ExpenseStatus::Paid,
             'paid_by_partner_id' => $daniel->id,
         ]);
 
         BillingPayment::create([
             'prospect_id' => $this->prospect->id,
             'amount_cents' => 100_000,
-            'method' => BillingPayment::METHOD_PIX,
+            'method' => PaymentMethod::Pix,
             'paid_at' => now()->toDateString(),
-            'source' => BillingPayment::SOURCE_MANUAL,
+            'source' => PaymentSource::Manual,
         ]);
 
         $this->actingAs($this->staff)
@@ -186,8 +192,8 @@ class FinanceOverviewTest extends TestCase
 
         $invoice->refresh();
 
-        $this->assertSame(BillingInvoice::STATUS_SENT, $invoice->status);
-        $this->assertSame(BillingInvoice::DELIVERY_SENT, $invoice->delivery_status);
+        $this->assertSame(InvoiceStatus::Sent, $invoice->status);
+        $this->assertSame(InvoiceDeliveryStatus::Sent, $invoice->delivery_status);
         $this->assertNotNull($invoice->approved_at);
         $this->assertSame($this->staff->id, $invoice->approved_by);
 
@@ -248,7 +254,7 @@ class FinanceOverviewTest extends TestCase
 
         $invoice = BillingInvoice::firstOrFail();
 
-        $this->assertSame(BillingInvoice::STATUS_DRAFT, $invoice->status);
+        $this->assertSame(InvoiceStatus::Draft, $invoice->status);
         $this->assertSame($contract->id, $invoice->contract_id);
         $this->assertSame(
             now()->addMonthsNoOverflow(3)->toDateString(),
@@ -264,7 +270,7 @@ class FinanceOverviewTest extends TestCase
         $this->artisan('finance:mark-overdue', ['--date' => now()->toDateString()])
             ->assertSuccessful();
 
-        $this->assertSame(BillingInvoice::STATUS_DRAFT, $invoice->fresh()->status);
+        $this->assertSame(InvoiceStatus::Draft, $invoice->fresh()->status);
     }
 
     public function test_invoice_pdf_and_public_signed_link(): void
@@ -318,8 +324,8 @@ class FinanceOverviewTest extends TestCase
 
         $invoice = BillingInvoice::firstOrFail();
 
-        $this->assertSame(BillingInvoice::STATUS_DRAFT, $invoice->status);
-        $this->assertSame(BillingInvoice::DELIVERY_PENDING, $invoice->delivery_status);
+        $this->assertSame(InvoiceStatus::Draft, $invoice->status);
+        $this->assertSame(InvoiceDeliveryStatus::Pending, $invoice->delivery_status);
 
         Mail::assertSent(InvoiceApprovalDigest::class);
     }
@@ -390,11 +396,11 @@ class FinanceOverviewTest extends TestCase
     {
         $expense = BillingExpense::create([
             'description' => 'Despesa de navegação',
-            'category' => BillingExpense::CATEGORY_OTHER,
+            'category' => ExpenseCategory::Other,
             'amount_cents' => 10_000,
             'competence_month' => now()->startOfMonth()->toDateString(),
             'due_date' => now()->toDateString(),
-            'status' => BillingExpense::STATUS_PENDING,
+            'status' => ExpenseStatus::Pending,
         ]);
 
         $returnTo = '/finance/months?month='.now()->format('Y-m');
@@ -465,8 +471,8 @@ class FinanceOverviewTest extends TestCase
                 'due_date' => $month->copy()->day(8)->toDateString(),
                 'amount_cents' => 150_000,
                 'paid_cents' => 150_000,
-                'status' => BillingInvoice::STATUS_PAID,
-                'payment_method' => BillingInvoice::METHOD_PIX,
+                'status' => InvoiceStatus::Paid,
+                'payment_method' => PaymentMethod::Pix,
             ]);
 
             BillingPayment::create([
@@ -474,10 +480,10 @@ class FinanceOverviewTest extends TestCase
                 'contract_id' => $contract->id,
                 'prospect_id' => $this->prospect->id,
                 'amount_cents' => 150_000,
-                'method' => BillingPayment::METHOD_PIX,
+                'method' => PaymentMethod::Pix,
                 'paid_at' => $month->copy()->day(10)->toDateString(),
                 'reference' => 'Pagamento '.$offset,
-                'source' => BillingPayment::SOURCE_MANUAL,
+                'source' => PaymentSource::Manual,
             ]);
         }
 
@@ -491,8 +497,8 @@ class FinanceOverviewTest extends TestCase
             'due_date' => now()->subDay()->toDateString(),
             'amount_cents' => 150_000,
             'paid_cents' => 0,
-            'status' => BillingInvoice::STATUS_SENT,
-            'payment_method' => BillingInvoice::METHOD_PIX,
+            'status' => InvoiceStatus::Sent,
+            'payment_method' => PaymentMethod::Pix,
         ]);
 
         $this->actingAs($this->staff)
@@ -521,8 +527,8 @@ class FinanceOverviewTest extends TestCase
             'due_date' => now()->addDays(5)->toDateString(),
             'amount_cents' => 100_000,
             'paid_cents' => 0,
-            'status' => BillingInvoice::STATUS_SENT,
-            'payment_method' => BillingInvoice::METHOD_PIX,
+            'status' => InvoiceStatus::Sent,
+            'payment_method' => PaymentMethod::Pix,
         ]);
 
         $this->actingAs($this->staff)
@@ -554,8 +560,8 @@ class FinanceOverviewTest extends TestCase
             'due_date' => now()->subMonth()->day(8)->toDateString(),
             'amount_cents' => 150_000,
             'paid_cents' => 0,
-            'status' => BillingInvoice::STATUS_SENT,
-            'payment_method' => BillingInvoice::METHOD_PIX,
+            'status' => InvoiceStatus::Sent,
+            'payment_method' => PaymentMethod::Pix,
         ]);
 
         $returnTo = '/finance/clients/'.$this->prospect->id;
@@ -565,7 +571,7 @@ class FinanceOverviewTest extends TestCase
             ->assertRedirect($returnTo);
 
         $this->assertSame(1, $invoice->fresh()->reminder_count);
-        $this->assertSame(BillingInvoice::DELIVERY_SENT, $invoice->fresh()->delivery_status);
+        $this->assertSame(InvoiceDeliveryStatus::Sent, $invoice->fresh()->delivery_status);
     }
 
     public function test_client_profile_is_staff_only(): void
@@ -595,9 +601,9 @@ class FinanceOverviewTest extends TestCase
             'paid_cents' => 0,
             'subtotal_cents' => 180_000,
             'discount_cents' => 0,
-            'status' => BillingInvoice::STATUS_DRAFT,
-            'payment_method' => BillingInvoice::METHOD_PIX,
-            'delivery_status' => BillingInvoice::DELIVERY_PENDING,
+            'status' => InvoiceStatus::Draft,
+            'payment_method' => PaymentMethod::Pix,
+            'delivery_status' => InvoiceDeliveryStatus::Pending,
             'notes' => 'Fatura de teste',
         ]);
 

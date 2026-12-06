@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Enums\ExpenseStatus;
 use App\Http\Controllers\Controller;
 use App\Models\BillingExpense;
 use App\Models\FinanceDistribution;
@@ -31,7 +32,7 @@ class MonthlyController extends Controller
         $expenses = BillingExpense::query()
             ->with('payer')
             ->whereBetween('competence_month', [$start->toDateString(), $end->toDateString()])
-            ->where('status', '!=', BillingExpense::STATUS_CANCELLED)
+            ->where('status', '!=', ExpenseStatus::Cancelled)
             ->orderBy('due_date')
             ->orderBy('description')
             ->get();
@@ -52,7 +53,7 @@ class MonthlyController extends Controller
             ->all();
 
         $unreimbursed = BillingExpense::query()
-            ->where('status', BillingExpense::STATUS_PAID)
+            ->where('status', ExpenseStatus::Paid)
             ->whereNotNull('paid_by_partner_id')
             ->where(function ($query) use ($reimbursementIds): void {
                 $query->whereNull('reimbursed_at');

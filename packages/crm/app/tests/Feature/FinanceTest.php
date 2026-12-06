@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\InvoiceDeliveryStatus;
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
 use App\Models\Artist;
 use App\Models\BillingInvoice;
 use App\Models\BillingPayment;
@@ -67,8 +70,8 @@ class FinanceTest extends TestCase
         $this->assertSame($contract->id, $invoice->contract_id);
         $this->assertSame($this->prospect->id, $invoice->prospect_id);
         $this->assertSame(180_000, $invoice->amount_cents);
-        $this->assertSame(BillingInvoice::STATUS_DRAFT, $invoice->status);
-        $this->assertSame(BillingInvoice::DELIVERY_PENDING, $invoice->delivery_status);
+        $this->assertSame(InvoiceStatus::Draft, $invoice->status);
+        $this->assertSame(InvoiceDeliveryStatus::Pending, $invoice->delivery_status);
         $this->assertSame(180_000, $invoice->subtotal_cents);
         $this->assertSame(now()->toDateString(), $invoice->period_start->toDateString());
         $this->assertSame(1, $invoice->items()->count());
@@ -114,7 +117,7 @@ class FinanceTest extends TestCase
         $this->assertNull($payment->invoice_id);
         $this->assertSame($contract->id, $payment->contract_id);
         $this->assertSame(180_000, $payment->amount_cents);
-        $this->assertSame('credit_card', $payment->method);
+        $this->assertSame(PaymentMethod::CreditCard, $payment->method);
 
         $this->assertSame(
             now()->startOfDay()->addMonthNoOverflow()->toDateString(),
@@ -141,7 +144,7 @@ class FinanceTest extends TestCase
         $invoice->refresh();
 
         $this->assertSame(40_000, $invoice->paid_cents);
-        $this->assertSame(BillingInvoice::STATUS_SENT, $invoice->status);
+        $this->assertSame(InvoiceStatus::Sent, $invoice->status);
         $this->assertSame(60_000, $invoice->balanceCents());
 
         $this->actingAs($this->staff)
@@ -156,7 +159,7 @@ class FinanceTest extends TestCase
         $invoice->refresh();
 
         $this->assertSame(100_000, $invoice->paid_cents);
-        $this->assertSame(BillingInvoice::STATUS_PAID, $invoice->status);
+        $this->assertSame(InvoiceStatus::Paid, $invoice->status);
         $this->assertSame(0, $invoice->balanceCents());
         $this->assertSame(2, $invoice->payments()->count());
     }
@@ -166,13 +169,13 @@ class FinanceTest extends TestCase
         $invoice = $this->invoice([
             'amount_cents' => 50_000,
             'due_date' => now()->subDay()->toDateString(),
-            'status' => BillingInvoice::STATUS_SENT,
+            'status' => InvoiceStatus::Sent,
         ]);
 
         $this->artisan('finance:mark-overdue', ['--date' => now()->toDateString()])
             ->assertSuccessful();
 
-        $this->assertSame(BillingInvoice::STATUS_OVERDUE, $invoice->fresh()->status);
+        $this->assertSame(InvoiceStatus::Overdue, $invoice->fresh()->status);
 
         $this->actingAs($this->staff)
             ->post(route('finance.payments.store'), [
@@ -183,7 +186,7 @@ class FinanceTest extends TestCase
             ])
             ->assertRedirect();
 
-        $this->assertSame(BillingInvoice::STATUS_PAID, $invoice->fresh()->status);
+        $this->assertSame(InvoiceStatus::Paid, $invoice->fresh()->status);
     }
 
     public function test_finance_routes_are_staff_only(): void
@@ -429,7 +432,7 @@ class FinanceTest extends TestCase
             'due_date' => now()->toDateString(),
             'amount_cents' => 180_000,
             'paid_cents' => 0,
-            'status' => BillingInvoice::STATUS_SENT,
+            'status' => InvoiceStatus::Sent,
             'payment_method' => 'pix',
         ], $overrides));
 

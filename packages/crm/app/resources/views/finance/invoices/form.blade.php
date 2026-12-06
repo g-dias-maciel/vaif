@@ -106,7 +106,7 @@
             Forma de pagamento
             <select name="payment_method">
                 @foreach (['pix' => 'PIX', 'credit_card' => 'Cartão', 'boleto' => 'Boleto', 'transfer' => 'Transferência', 'cash' => 'Dinheiro', 'other' => 'Outro'] as $value => $label)
-                    <option value="{{ $value }}" @selected(old('payment_method', $invoice->payment_method ?? 'pix') === $value)>{{ $label }}</option>
+                    <option value="{{ $value }}" @selected(old('payment_method', $invoice->payment_method?->value ?? 'pix') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
         </label>

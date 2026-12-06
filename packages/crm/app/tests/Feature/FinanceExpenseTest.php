@@ -2,6 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ExpenseCategory;
+use App\Enums\ExpenseRecurrence;
+use App\Enums\ExpenseStatus;
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentSource;
 use App\Models\BillingExpense;
 use App\Models\BillingInvoice;
 use App\Models\BillingPayment;
@@ -73,7 +79,7 @@ class FinanceExpenseTest extends TestCase
         $this->assertSame('Meta Ads', $expense->description);
         $this->assertSame(250_000, $expense->amount_cents);
         $this->assertSame(now()->startOfMonth()->toDateString(), $expense->competence_month->toDateString());
-        $this->assertSame(BillingExpense::STATUS_PENDING, $expense->status);
+        $this->assertSame(ExpenseStatus::Pending, $expense->status);
         $this->assertSame($this->staff->id, $expense->created_by);
 
         $this->actingAs($this->staff)
@@ -87,7 +93,7 @@ class FinanceExpenseTest extends TestCase
 
         $expense->refresh();
 
-        $this->assertSame(BillingExpense::STATUS_PAID, $expense->status);
+        $this->assertSame(ExpenseStatus::Paid, $expense->status);
         $this->assertSame(now()->toDateString(), $expense->paid_at->toDateString());
     }
 
@@ -113,7 +119,7 @@ class FinanceExpenseTest extends TestCase
             'due_date' => now()->toDateString(),
             'amount_cents' => 100_000,
             'paid_cents' => 100_000,
-            'status' => BillingInvoice::STATUS_PAID,
+            'status' => InvoiceStatus::Paid,
             'payment_method' => 'pix',
         ]);
 
@@ -122,28 +128,28 @@ class FinanceExpenseTest extends TestCase
             'contract_id' => $contract->id,
             'prospect_id' => $this->prospect->id,
             'amount_cents' => 100_000,
-            'method' => BillingPayment::METHOD_PIX,
+            'method' => PaymentMethod::Pix,
             'paid_at' => now()->toDateString(),
-            'source' => BillingPayment::SOURCE_MANUAL,
+            'source' => PaymentSource::Manual,
         ]);
 
         BillingExpense::create([
             'description' => 'Salário',
-            'category' => BillingExpense::CATEGORY_PAYROLL,
+            'category' => ExpenseCategory::Payroll,
             'amount_cents' => 20_000,
             'competence_month' => now()->startOfMonth()->toDateString(),
             'due_date' => now()->toDateString(),
             'paid_at' => now()->toDateString(),
-            'status' => BillingExpense::STATUS_PAID,
+            'status' => ExpenseStatus::Paid,
         ]);
 
         BillingExpense::create([
             'description' => 'Ferramenta',
-            'category' => BillingExpense::CATEGORY_SOFTWARE,
+            'category' => ExpenseCategory::Software,
             'amount_cents' => 40_000,
             'competence_month' => now()->startOfMonth()->toDateString(),
             'due_date' => now()->addDays(5)->toDateString(),
-            'status' => BillingExpense::STATUS_PENDING,
+            'status' => ExpenseStatus::Pending,
         ]);
 
         $summary = app(MonthlyFinanceReport::class)->summary(now());
@@ -178,12 +184,12 @@ class FinanceExpenseTest extends TestCase
     {
         $expense = BillingExpense::create([
             'description' => 'Aluguel',
-            'category' => BillingExpense::CATEGORY_OFFICE,
+            'category' => ExpenseCategory::Office,
             'amount_cents' => 300_000,
             'competence_month' => now()->startOfMonth()->toDateString(),
             'due_date' => now()->startOfMonth()->day(5)->toDateString(),
-            'status' => BillingExpense::STATUS_PENDING,
-            'recurrence' => BillingExpense::RECURRENCE_MONTHLY,
+            'status' => ExpenseStatus::Pending,
+            'recurrence' => ExpenseRecurrence::Monthly,
             'recurrence_key' => 'recurring-rent',
         ]);
 
@@ -200,7 +206,7 @@ class FinanceExpenseTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame(now()->startOfMonth()->addMonthNoOverflow()->toDateString(), $next->competence_month->toDateString());
-        $this->assertSame(BillingExpense::STATUS_PENDING, $next->status);
+        $this->assertSame(ExpenseStatus::Pending, $next->status);
         $this->assertSame(300_000, $next->amount_cents);
         $this->assertSame(5, $next->due_date->day);
 
@@ -216,34 +222,34 @@ class FinanceExpenseTest extends TestCase
 
         $criativos = BillingExpense::create([
             'description' => 'Criativos',
-            'category' => BillingExpense::CATEGORY_ADS,
+            'category' => ExpenseCategory::Ads,
             'amount_cents' => 10_000,
             'competence_month' => $source->toDateString(),
             'due_date' => $source->copy()->day(5)->toDateString(),
             'paid_at' => $source->copy()->day(5)->toDateString(),
-            'status' => BillingExpense::STATUS_PAID,
-            'payment_method' => BillingExpense::METHOD_PIX,
-            'recurrence' => BillingExpense::RECURRENCE_ONE_OFF,
+            'status' => ExpenseStatus::Paid,
+            'payment_method' => PaymentMethod::Pix,
+            'recurrence' => ExpenseRecurrence::OneOff,
         ]);
 
         BillingExpense::create([
             'description' => 'Canva',
-            'category' => BillingExpense::CATEGORY_SOFTWARE,
+            'category' => ExpenseCategory::Software,
             'amount_cents' => 5_000,
             'competence_month' => $source->toDateString(),
             'due_date' => $source->copy()->day(10)->toDateString(),
-            'status' => BillingExpense::STATUS_PENDING,
-            'recurrence' => BillingExpense::RECURRENCE_ONE_OFF,
+            'status' => ExpenseStatus::Pending,
+            'recurrence' => ExpenseRecurrence::OneOff,
         ]);
 
         BillingExpense::create([
             'description' => 'Cancelada',
-            'category' => BillingExpense::CATEGORY_OTHER,
+            'category' => ExpenseCategory::Other,
             'amount_cents' => 99_900,
             'competence_month' => $source->toDateString(),
             'due_date' => $source->copy()->day(15)->toDateString(),
-            'status' => BillingExpense::STATUS_CANCELLED,
-            'recurrence' => BillingExpense::RECURRENCE_ONE_OFF,
+            'status' => ExpenseStatus::Cancelled,
+            'recurrence' => ExpenseRecurrence::OneOff,
         ]);
 
         $this->actingAs($this->staff)
@@ -272,9 +278,9 @@ class FinanceExpenseTest extends TestCase
         $rent = $copied->firstWhere('description', 'Criativos');
         $this->assertNotNull($rent);
         $this->assertSame($criativos->id, $rent->copied_from_id);
-        $this->assertSame(BillingExpense::STATUS_PENDING, $rent->status);
+        $this->assertSame(ExpenseStatus::Pending, $rent->status);
         $this->assertNull($rent->paid_at);
-        $this->assertSame(BillingExpense::RECURRENCE_MONTHLY, $rent->recurrence);
+        $this->assertSame(ExpenseRecurrence::Monthly, $rent->recurrence);
         $this->assertNotNull($rent->recurrence_key);
         $this->assertSame($target->copy()->day(5)->toDateString(), $rent->due_date->toDateString());
         $this->assertStringContainsString('Copiado de', $rent->notes);

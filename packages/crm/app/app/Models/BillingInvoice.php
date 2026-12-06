@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\InvoiceDeliveryStatus;
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -15,34 +18,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class BillingInvoice extends Model
 {
     use HasUuids;
-
-    public const STATUS_DRAFT = 'draft';
-
-    public const STATUS_SENT = 'sent';
-
-    public const STATUS_PAID = 'paid';
-
-    public const STATUS_OVERDUE = 'overdue';
-
-    public const STATUS_CANCELLED = 'cancelled';
-
-    public const METHOD_PIX = 'pix';
-
-    public const METHOD_CREDIT_CARD = 'credit_card';
-
-    public const METHOD_BOLETO = 'boleto';
-
-    public const METHOD_TRANSFER = 'transfer';
-
-    public const METHOD_CASH = 'cash';
-
-    public const METHOD_OTHER = 'other';
-
-    public const DELIVERY_PENDING = 'pending';
-
-    public const DELIVERY_SENT = 'sent';
-
-    public const DELIVERY_FAILED = 'failed';
 
     public $incrementing = false;
 
@@ -87,6 +62,9 @@ class BillingInvoice extends Model
         'paid_cents' => 'integer',
         'subtotal_cents' => 'integer',
         'discount_cents' => 'integer',
+        'status' => InvoiceStatus::class,
+        'payment_method' => PaymentMethod::class,
+        'delivery_status' => InvoiceDeliveryStatus::class,
         'approved_at' => 'datetime',
         'sent_at' => 'datetime',
         'last_reminded_at' => 'datetime',
@@ -120,17 +98,17 @@ class BillingInvoice extends Model
 
     public function scopeOpen(Builder $query): Builder
     {
-        return $query->whereIn('status', [self::STATUS_DRAFT, self::STATUS_SENT, self::STATUS_OVERDUE]);
+        return $query->whereIn('status', InvoiceStatus::openValues());
     }
 
     public function scopeAwaitingApproval(Builder $query): Builder
     {
-        return $query->where('status', self::STATUS_DRAFT);
+        return $query->where('status', InvoiceStatus::Draft->value);
     }
 
     public function scopeOverdue(Builder $query): Builder
     {
-        return $query->whereIn('status', [self::STATUS_SENT, self::STATUS_OVERDUE])
+        return $query->whereIn('status', [InvoiceStatus::Sent->value, InvoiceStatus::Overdue->value])
             ->whereDate('due_date', '<', now()->toDateString())
             ->whereColumn('paid_cents', '<', 'amount_cents');
     }
@@ -152,17 +130,17 @@ class BillingInvoice extends Model
 
     public function isDraft(): bool
     {
-        return $this->status === self::STATUS_DRAFT;
+        return $this->status === InvoiceStatus::Draft;
     }
 
     public function isPaid(): bool
     {
-        return $this->status === self::STATUS_PAID || $this->balanceCents() === 0;
+        return $this->status === InvoiceStatus::Paid || $this->balanceCents() === 0;
     }
 
     public function isCancelled(): bool
     {
-        return $this->status === self::STATUS_CANCELLED;
+        return $this->status === InvoiceStatus::Cancelled;
     }
 
     public function isOverdue(): bool
@@ -171,56 +149,42 @@ class BillingInvoice extends Model
             return false;
         }
 
-        return $this->status === self::STATUS_OVERDUE
+        return $this->status === InvoiceStatus::Overdue
             || ($this->due_date !== null && $this->due_date->isPast());
     }
 
     public function isDelivered(): bool
     {
-        return $this->delivery_status === self::DELIVERY_SENT;
+        return $this->delivery_status === InvoiceDeliveryStatus::Sent;
     }
 
     public function deliveryLabel(): string
     {
         return match ($this->delivery_status) {
-            self::DELIVERY_SENT => 'Enviada',
-            self::DELIVERY_FAILED => 'Falha no envio',
+            InvoiceDeliveryStatus::Sent => 'Enviada',
+            InvoiceDeliveryStatus::Failed => 'Falha no envio',
             default => $this->isDraft() ? 'Aguardando aprovação' : 'Pendente',
         };
     }
 
     public function statusLabel(): string
     {
-        return match ($this->status) {
-            self::STATUS_DRAFT => 'Aguardando aprovação',
-            self::STATUS_SENT => 'Enviada',
-            self::STATUS_PAID => 'Paga',
-            self::STATUS_OVERDUE => 'Atrasada',
-            self::STATUS_CANCELLED => 'Cancelada',
-            default => ucfirst((string) $this->status),
-        };
+        return $this->status?->label() ?? '—';
     }
 
     public function statusTone(): string
     {
         return match (true) {
-            $this->status === self::STATUS_PAID => 'ok',
+            $this->status === InvoiceStatus::Paid => 'ok',
             $this->isOverdue() => 'danger',
-            $this->status === self::STATUS_CANCELLED => 'muted',
+            $this->status === InvoiceStatus::Cancelled => 'muted',
             default => 'pending',
         };
     }
 
     public function paymentMethodLabel(): string
     {
-        return match ($this->payment_method) {
-            self::METHOD_PIX => 'PIX',
-            self::METHOD_CREDIT_CARD => 'Cartão',
-            self::METHOD_BOLETO => 'Boleto',
-            self::METHOD_TRANSFER => 'Transferência',
-            self::METHOD_CASH => 'Dinheiro',
-            default => 'Outro',
-        };
+        return $this->payment_method?->label() ?? 'Outro';
     }
 
     public function periodLabel(): string

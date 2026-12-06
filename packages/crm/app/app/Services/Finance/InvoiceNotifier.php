@@ -2,6 +2,7 @@
 
 namespace App\Services\Finance;
 
+use App\Enums\InvoiceDeliveryStatus;
 use App\Models\BillingInvoice;
 use App\Models\BillingSetting;
 use App\Services\WahaService;
@@ -97,7 +98,7 @@ class InvoiceNotifier
         }
 
         $invoice->forceFill([
-            'delivery_status' => BillingInvoice::DELIVERY_SENT,
+            'delivery_status' => InvoiceDeliveryStatus::Sent,
             'delivery_error' => null,
             'sent_at' => $invoice->sent_at ?? now(),
         ]);
@@ -117,7 +118,7 @@ class InvoiceNotifier
     private function fail(BillingInvoice $invoice, string $error): void
     {
         $invoice->forceFill([
-            'delivery_status' => BillingInvoice::DELIVERY_FAILED,
+            'delivery_status' => InvoiceDeliveryStatus::Failed,
             'delivery_error' => $error,
         ])->save();
     }

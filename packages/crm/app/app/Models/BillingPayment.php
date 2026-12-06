@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentSource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -14,26 +16,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class BillingPayment extends Model
 {
     use HasUuids;
-
-    public const METHOD_PIX = 'pix';
-
-    public const METHOD_CREDIT_CARD = 'credit_card';
-
-    public const METHOD_BOLETO = 'boleto';
-
-    public const METHOD_TRANSFER = 'transfer';
-
-    public const METHOD_CASH = 'cash';
-
-    public const METHOD_OTHER = 'other';
-
-    public const SOURCE_MANUAL = 'manual';
-
-    public const SOURCE_MERCADO_PAGO = 'mercado_pago';
-
-    public const SOURCE_N8N = 'n8n';
-
-    public const SOURCE_NOTION = 'notion';
 
     public $incrementing = false;
 
@@ -59,6 +41,8 @@ class BillingPayment extends Model
     protected $casts = [
         'amount_cents' => 'integer',
         'paid_at' => 'date',
+        'method' => PaymentMethod::class,
+        'source' => PaymentSource::class,
     ];
 
     public function invoice(): BelongsTo
@@ -83,7 +67,7 @@ class BillingPayment extends Model
 
     public function scopeCard(Builder $query): Builder
     {
-        return $query->where('method', self::METHOD_CREDIT_CARD);
+        return $query->where('method', PaymentMethod::CreditCard->value);
     }
 
     public function scopeReceivedBetween(Builder $query, $from, $to): Builder
@@ -93,23 +77,11 @@ class BillingPayment extends Model
 
     public function methodLabel(): string
     {
-        return match ($this->method) {
-            self::METHOD_PIX => 'PIX',
-            self::METHOD_CREDIT_CARD => 'Cartão',
-            self::METHOD_BOLETO => 'Boleto',
-            self::METHOD_TRANSFER => 'Transferência',
-            self::METHOD_CASH => 'Dinheiro',
-            default => 'Outro',
-        };
+        return $this->method?->label() ?? 'Outro';
     }
 
     public function sourceLabel(): string
     {
-        return match ($this->source) {
-            self::SOURCE_MERCADO_PAGO => 'Mercado Pago',
-            self::SOURCE_N8N => 'n8n',
-            self::SOURCE_NOTION => 'Notion',
-            default => 'Manual',
-        };
+        return $this->source?->label() ?? 'Manual';
     }
 }

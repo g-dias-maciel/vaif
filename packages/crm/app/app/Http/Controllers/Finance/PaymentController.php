@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentSource;
 use App\Http\Controllers\Controller;
 use App\Models\BillingInvoice;
 use App\Models\BillingPayment;
@@ -39,7 +41,7 @@ class PaymentController extends Controller
         $monthEnd = now()->endOfMonth()->toDateString();
         $received = (int) BillingPayment::whereBetween('paid_at', [$monthStart, $monthEnd])->sum('amount_cents');
         $card = (int) BillingPayment::whereBetween('paid_at', [$monthStart, $monthEnd])
-            ->where('method', BillingPayment::METHOD_CREDIT_CARD)
+            ->where('method', PaymentMethod::CreditCard->value)
             ->sum('amount_cents');
 
         $contracts = ProspectContract::query()
@@ -66,23 +68,11 @@ class PaymentController extends Controller
             'contract_id' => ['nullable', 'uuid', 'exists:prospect_contracts,id'],
             'prospect_id' => ['nullable', 'uuid', 'exists:prospects,id'],
             'amount' => ['nullable', 'numeric', 'min:0.01', 'max:99999999'],
-            'method' => ['required', Rule::in([
-                BillingPayment::METHOD_PIX,
-                BillingPayment::METHOD_CREDIT_CARD,
-                BillingPayment::METHOD_BOLETO,
-                BillingPayment::METHOD_TRANSFER,
-                BillingPayment::METHOD_CASH,
-                BillingPayment::METHOD_OTHER,
-            ])],
+            'method' => ['required', Rule::in(array_keys(PaymentMethod::options()))],
             'paid_at' => ['required', 'date'],
             'reference' => ['nullable', 'string', 'max:255'],
             'external_ref' => ['nullable', 'string', 'max:255'],
-            'source' => ['nullable', Rule::in([
-                BillingPayment::SOURCE_MANUAL,
-                BillingPayment::SOURCE_MERCADO_PAGO,
-                BillingPayment::SOURCE_N8N,
-                BillingPayment::SOURCE_NOTION,
-            ])],
+            'source' => ['nullable', Rule::in(array_map(fn (PaymentSource $s): string => $s->value, PaymentSource::cases()))],
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
@@ -107,8 +97,8 @@ class PaymentController extends Controller
                 'payment_id' => $payment->id,
                 'invoice_id' => $payment->invoice_id,
                 'contract_id' => $payment->contract_id,
-                'method' => $payment->method,
-                'source' => $payment->source,
+                'method' => $payment->method?->value,
+                'source' => $payment->source?->value,
             ]),
             'completed_at' => now(),
         ]);

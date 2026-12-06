@@ -72,7 +72,7 @@
                         <td>{{ $invoice->due_date?->format('d/m/Y') }}</td>
                         <td>
                             <span class="fin-badge fin-badge--{{ $invoice->statusTone() }}">{{ $invoice->statusLabel() }}</span>
-                            @if ($invoice->delivery_status === 'failed')
+                            @if ($invoice->delivery_status === \App\Enums\InvoiceDeliveryStatus::Failed)
                                 <div class="sales-sub fin-tone-danger">falha no envio</div>
                             @endif
                         </td>

@@ -58,7 +58,7 @@
             Categoria
             <select name="category" required>
                 @foreach ($categories as $value => $label)
-                    <option value="{{ $value }}" @selected(old('category', $expense->category) === $value)>{{ $label }}</option>
+                    <option value="{{ $value }}" @selected(old('category', $expense->category?->value) === $value)>{{ $label }}</option>
                 @endforeach
             </select>
         </label>
@@ -82,7 +82,7 @@
             Status
             <select name="status" required>
                 @foreach (['pending' => 'A pagar', 'paid' => 'Paga', 'cancelled' => 'Cancelada'] as $value => $label)
-                    <option value="{{ $value }}" @selected(old('status', $expense->status) === $value)>{{ $label }}</option>
+                    <option value="{{ $value }}" @selected(old('status', $expense->status?->value) === $value)>{{ $label }}</option>
                 @endforeach
             </select>
         </label>
@@ -97,7 +97,7 @@
             <select name="payment_method">
                 <option value="">Não informado</option>
                 @foreach ($methods as $value => $label)
-                    <option value="{{ $value }}" @selected(old('payment_method', $expense->payment_method) === $value)>{{ $label }}</option>
+                    <option value="{{ $value }}" @selected(old('payment_method', $expense->payment_method?->value) === $value)>{{ $label }}</option>
                 @endforeach
             </select>
         </label>
@@ -115,8 +115,8 @@
         <label>
             Recorrência
             <select name="recurrence" required>
-                <option value="one_off" @selected(old('recurrence', $expense->recurrence) === 'one_off')>Avulsa</option>
-                <option value="monthly" @selected(old('recurrence', $expense->recurrence) === 'monthly')>Mensal</option>
+                <option value="one_off" @selected(old('recurrence', $expense->recurrence?->value) === 'one_off')>Avulsa</option>
+                <option value="monthly" @selected(old('recurrence', $expense->recurrence?->value) === 'monthly')>Mensal</option>
             </select>
         </label>
 

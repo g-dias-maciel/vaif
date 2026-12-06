@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\ExpenseCategory;
+use App\Enums\ExpenseRecurrence;
+use App\Enums\ExpenseStatus;
+use App\Enums\PaymentMethod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -15,42 +19,6 @@ use Illuminate\Support\Carbon;
 class BillingExpense extends Model
 {
     use HasUuids;
-
-    public const STATUS_PENDING = 'pending';
-
-    public const STATUS_PAID = 'paid';
-
-    public const STATUS_CANCELLED = 'cancelled';
-
-    public const CATEGORY_ADS = 'ads';
-
-    public const CATEGORY_SOFTWARE = 'software';
-
-    public const CATEGORY_PAYROLL = 'payroll';
-
-    public const CATEGORY_CONTRACTORS = 'contractors';
-
-    public const CATEGORY_TAXES = 'taxes';
-
-    public const CATEGORY_OFFICE = 'office';
-
-    public const CATEGORY_OTHER = 'other';
-
-    public const RECURRENCE_ONE_OFF = 'one_off';
-
-    public const RECURRENCE_MONTHLY = 'monthly';
-
-    public const METHOD_PIX = 'pix';
-
-    public const METHOD_CREDIT_CARD = 'credit_card';
-
-    public const METHOD_BOLETO = 'boleto';
-
-    public const METHOD_TRANSFER = 'transfer';
-
-    public const METHOD_CASH = 'cash';
-
-    public const METHOD_OTHER = 'other';
 
     public $incrementing = false;
 
@@ -86,6 +54,10 @@ class BillingExpense extends Model
         'due_date' => 'date',
         'paid_at' => 'date',
         'reimbursed_at' => 'date',
+        'status' => ExpenseStatus::class,
+        'category' => ExpenseCategory::class,
+        'recurrence' => ExpenseRecurrence::class,
+        'payment_method' => PaymentMethod::class,
     ];
 
     public function creator(): BelongsTo
@@ -106,7 +78,7 @@ class BillingExpense extends Model
     public function scopeUnreimbursedForPartner(Builder $query, string $partnerId): Builder
     {
         return $query->where('paid_by_partner_id', $partnerId)
-            ->where('status', self::STATUS_PAID)
+            ->where('status', ExpenseStatus::Paid->value)
             ->whereNull('reimbursed_at');
     }
 
@@ -125,80 +97,60 @@ class BillingExpense extends Model
 
     public function scopePending(Builder $query): Builder
     {
-        return $query->where('status', self::STATUS_PENDING);
+        return $query->where('status', ExpenseStatus::Pending->value);
     }
 
     public function scopeOverdue(Builder $query): Builder
     {
-        return $query->where('status', self::STATUS_PENDING)
+        return $query->where('status', ExpenseStatus::Pending->value)
             ->whereDate('due_date', '<', now()->toDateString());
     }
 
     public function isPaid(): bool
     {
-        return $this->status === self::STATUS_PAID;
+        return $this->status === ExpenseStatus::Paid;
     }
 
     public function isCancelled(): bool
     {
-        return $this->status === self::STATUS_CANCELLED;
+        return $this->status === ExpenseStatus::Cancelled;
     }
 
     public function isOverdue(): bool
     {
-        return $this->status === self::STATUS_PENDING
+        return $this->status === ExpenseStatus::Pending
             && $this->due_date !== null
             && $this->due_date->isPast();
     }
 
     public function statusLabel(): string
     {
-        return match ($this->status) {
-            self::STATUS_PENDING => 'A pagar',
-            self::STATUS_PAID => 'Paga',
-            self::STATUS_CANCELLED => 'Cancelada',
-            default => ucfirst((string) $this->status),
-        };
+        return $this->status?->label() ?? '—';
     }
 
     public function statusTone(): string
     {
         return match (true) {
-            $this->status === self::STATUS_PAID => 'ok',
+            $this->status === ExpenseStatus::Paid => 'ok',
             $this->isOverdue() => 'danger',
-            $this->status === self::STATUS_CANCELLED => 'muted',
+            $this->status === ExpenseStatus::Cancelled => 'muted',
             default => 'pending',
         };
     }
 
     public function categoryLabel(): string
     {
-        return match ($this->category) {
-            self::CATEGORY_ADS => 'Anúncios',
-            self::CATEGORY_SOFTWARE => 'Ferramentas',
-            self::CATEGORY_PAYROLL => 'Salários / pró-labore',
-            self::CATEGORY_CONTRACTORS => 'Freelancers',
-            self::CATEGORY_TAXES => 'Impostos',
-            self::CATEGORY_OFFICE => 'Estrutura',
-            default => 'Outros',
-        };
+        return $this->category?->label() ?? 'Outros';
     }
 
     public function paymentMethodLabel(): string
     {
-        return match ($this->payment_method) {
-            self::METHOD_PIX => 'PIX',
-            self::METHOD_CREDIT_CARD => 'Cartão',
-            self::METHOD_BOLETO => 'Boleto',
-            self::METHOD_TRANSFER => 'Transferência',
-            self::METHOD_CASH => 'Dinheiro',
-            default => '—',
-        };
+        return $this->payment_method?->label() ?? '—';
     }
 
     public function recurrenceLabel(): string
     {
-        return $this->recurrence === self::RECURRENCE_MONTHLY ? 'Mensal' : 'Avulsa';
+        return $this->recurrence?->label() ?? 'Avulsa';
     }
 
     public function monthLabel(): string
@@ -211,15 +163,7 @@ class BillingExpense extends Model
      */
     public static function categoryOptions(): array
     {
-        return [
-            self::CATEGORY_ADS => 'Anúncios',
-            self::CATEGORY_SOFTWARE => 'Ferramentas',
-            self::CATEGORY_PAYROLL => 'Salários / pró-labore',
-            self::CATEGORY_CONTRACTORS => 'Freelancers',
-            self::CATEGORY_TAXES => 'Impostos',
-            self::CATEGORY_OFFICE => 'Estrutura',
-            self::CATEGORY_OTHER => 'Outros',
-        ];
+        return ExpenseCategory::options();
     }
 
     /**
@@ -227,13 +171,6 @@ class BillingExpense extends Model
      */
     public static function methodOptions(): array
     {
-        return [
-            self::METHOD_PIX => 'PIX',
-            self::METHOD_CREDIT_CARD => 'Cartão',
-            self::METHOD_BOLETO => 'Boleto',
-            self::METHOD_TRANSFER => 'Transferência',
-            self::METHOD_CASH => 'Dinheiro',
-            self::METHOD_OTHER => 'Outro',
-        ];
+        return PaymentMethod::options();
     }
 }

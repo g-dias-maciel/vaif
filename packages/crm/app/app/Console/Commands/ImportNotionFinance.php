@@ -2,6 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\ExpenseCategory;
+use App\Enums\ExpenseRecurrence;
+use App\Enums\ExpenseStatus;
+use App\Enums\InvoiceDeliveryStatus;
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentSource;
 use App\Models\BillingExpense;
 use App\Models\BillingInvoice;
 use App\Models\BillingPayment;
@@ -216,10 +223,10 @@ class ImportNotionFinance extends Command
             $this->stats['invoices_existing']++;
         } else {
             $status = $paid
-                ? BillingInvoice::STATUS_SENT
+                ? InvoiceStatus::Sent
                 : ($dueDate->copy()->startOfDay()->lt(now()->startOfDay())
-                    ? BillingInvoice::STATUS_OVERDUE
-                    : BillingInvoice::STATUS_SENT);
+                    ? InvoiceStatus::Overdue
+                    : InvoiceStatus::Sent);
 
             $invoice = BillingInvoice::create([
                 'number' => $numbers->next($issueDate),
@@ -237,7 +244,7 @@ class ImportNotionFinance extends Command
                 'payment_method' => $method,
                 'external_ref' => $externalRef,
                 'notes' => $this->entradaNotes($row),
-                'delivery_status' => BillingInvoice::DELIVERY_SENT,
+                'delivery_status' => InvoiceDeliveryStatus::Sent,
                 'sent_at' => $issueDate->copy()->startOfDay(),
                 'approved_at' => $issueDate->copy()->startOfDay(),
             ]);
@@ -273,7 +280,7 @@ class ImportNotionFinance extends Command
             'paid_at' => $this->dateInMonth($issueDate, $month)->toDateString(),
             'reference' => $row['Pagamento'] ?? null,
             'external_ref' => $paymentRef,
-            'source' => BillingPayment::SOURCE_NOTION,
+            'source' => PaymentSource::Notion,
             'notes' => $this->importedPaymentNotes($issueDate, $month),
         ]);
 
@@ -368,9 +375,9 @@ class ImportNotionFinance extends Command
             'competence_month' => $month->copy()->startOfMonth()->toDateString(),
             'due_date' => $paidAt->toDateString(),
             'paid_at' => $paidInMonth->toDateString(),
-            'status' => BillingExpense::STATUS_PAID,
-            'payment_method' => BillingExpense::METHOD_OTHER,
-            'recurrence' => BillingExpense::RECURRENCE_ONE_OFF,
+            'status' => ExpenseStatus::Paid,
+            'payment_method' => PaymentMethod::Other,
+            'recurrence' => ExpenseRecurrence::OneOff,
             'notes' => implode(' ', $notes),
             'created_by' => $createdBy,
             'notion_page_id' => $pageId,
@@ -655,16 +662,16 @@ class ImportNotionFinance extends Command
         return self::MONTHS[$key] ?? null;
     }
 
-    private function invoiceMethod(mixed $value): string
+    private function invoiceMethod(mixed $value): PaymentMethod
     {
         return match (mb_strtolower(Str::ascii(trim((string) $value)))) {
-            'pix' => BillingInvoice::METHOD_PIX,
-            'cartao', 'credit_card' => BillingInvoice::METHOD_CREDIT_CARD,
-            default => BillingInvoice::METHOD_OTHER,
+            'pix' => PaymentMethod::Pix,
+            'cartao', 'credit_card' => PaymentMethod::CreditCard,
+            default => PaymentMethod::Other,
         };
     }
 
-    private function expenseCategory(string $description): string
+    private function expenseCategory(string $description): ExpenseCategory
     {
         $key = mb_strtolower(Str::ascii($description));
 
@@ -672,24 +679,24 @@ class ImportNotionFinance extends Command
             str_contains($key, 'facebook'),
             str_contains($key, 'criativo'),
             str_contains($key, 'caption'),
-            str_contains($key, 'anuncio') => BillingExpense::CATEGORY_ADS,
+            str_contains($key, 'anuncio') => ExpenseCategory::Ads,
             str_contains($key, 'canva'),
             str_contains($key, 'notion'),
             str_contains($key, 'capcut'),
             str_contains($key, 'hostgator'),
             str_contains($key, 'dominio'),
             str_contains($key, 'telefone'),
-            str_contains($key, 'headset') => BillingExpense::CATEGORY_SOFTWARE,
+            str_contains($key, 'headset') => ExpenseCategory::Software,
             str_contains($key, 'contraktor'),
             str_contains($key, 'gestor'),
             str_contains($key, 'atendimento'),
-            str_contains($key, 'comissao') => BillingExpense::CATEGORY_CONTRACTORS,
+            str_contains($key, 'comissao') => ExpenseCategory::Contractors,
             str_contains($key, 'contador'),
-            str_contains($key, 'imposto') => BillingExpense::CATEGORY_TAXES,
+            str_contains($key, 'imposto') => ExpenseCategory::Taxes,
             str_contains($key, 'cartao'),
             str_contains($key, 'aluguel'),
-            str_contains($key, 'estrutura') => BillingExpense::CATEGORY_OFFICE,
-            default => BillingExpense::CATEGORY_OTHER,
+            str_contains($key, 'estrutura') => ExpenseCategory::Office,
+            default => ExpenseCategory::Other,
         };
     }
 

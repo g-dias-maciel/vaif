@@ -2,6 +2,7 @@
 
 namespace App\Services\Finance;
 
+use App\Enums\ExpenseStatus;
 use App\Models\BillingExpense;
 use App\Models\FinanceDistribution;
 use App\Models\FinancePartner;
@@ -64,7 +65,7 @@ class DistributionRecorder
                 $expenses = BillingExpense::query()
                     ->whereIn('id', $expenseIds)
                     ->where('paid_by_partner_id', $partner->id)
-                    ->where('status', BillingExpense::STATUS_PAID)
+                    ->where('status', ExpenseStatus::Paid->value)
                     ->where(function ($query) use ($existing): void {
                         $query->whereNull('reimbursed_at');
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Finance;
 
+use App\Enums\InvoiceStatus;
 use App\Models\BillingInvoice;
 use App\Models\BillingPayment;
 use Carbon\Carbon;
@@ -25,7 +26,7 @@ class FinanceLedger
         $invoices = BillingInvoice::query()
             ->with(['prospect', 'items'])
             ->whereBetween('period_start', [$start, $end])
-            ->where('status', '!=', BillingInvoice::STATUS_CANCELLED)
+            ->where('status', '!=', InvoiceStatus::Cancelled->value)
             ->orderBy('due_date')
             ->orderBy('created_at')
             ->get()

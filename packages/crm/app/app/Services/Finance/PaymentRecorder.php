@@ -2,6 +2,9 @@
 
 namespace App\Services\Finance;
 
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentSource;
 use App\Models\BillingInvoice;
 use App\Models\BillingPayment;
 use App\Models\ProspectContract;
@@ -60,12 +63,12 @@ class PaymentRecorder
                 'prospect_id' => $prospectId,
                 'amount_cents' => $amount,
                 'method' => $data['method'] ?? ($contract?->payment_method ?: ($contract?->isCard()
-                    ? BillingPayment::METHOD_CREDIT_CARD
-                    : BillingPayment::METHOD_PIX)),
+                    ? PaymentMethod::CreditCard
+                    : PaymentMethod::Pix)),
                 'paid_at' => $paidAt->toDateString(),
                 'reference' => $data['reference'] ?? null,
                 'external_ref' => $data['external_ref'] ?? null,
-                'source' => $data['source'] ?? BillingPayment::SOURCE_MANUAL,
+                'source' => $data['source'] ?? PaymentSource::Manual,
                 'notes' => $data['notes'] ?? null,
                 'recorded_by' => $actor?->id,
             ]);
@@ -74,7 +77,7 @@ class PaymentRecorder
                 $this->refreshInvoice($invoice);
             }
 
-            if ($contract !== null && $contract->isCard() && $payment->method === BillingPayment::METHOD_CREDIT_CARD) {
+            if ($contract !== null && $contract->isCard() && $payment->method === PaymentMethod::CreditCard) {
                 $this->advanceCard($contract, $paidAt);
             }
 
@@ -89,11 +92,11 @@ class PaymentRecorder
         $invoice->paid_cents = $paid;
 
         if ($paid >= $invoice->amount_cents) {
-            $invoice->status = BillingInvoice::STATUS_PAID;
-        } elseif ($invoice->status === BillingInvoice::STATUS_PAID) {
+            $invoice->status = InvoiceStatus::Paid;
+        } elseif ($invoice->status === InvoiceStatus::Paid) {
             $invoice->status = $invoice->due_date?->isPast()
-                ? BillingInvoice::STATUS_OVERDUE
-                : BillingInvoice::STATUS_SENT;
+                ? InvoiceStatus::Overdue
+                : InvoiceStatus::Sent;
         }
 
         $invoice->save();

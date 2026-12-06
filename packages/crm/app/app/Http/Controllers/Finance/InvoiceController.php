@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Enums\InvoiceDeliveryStatus;
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Models\BillingInvoice;
 use App\Models\BillingSetting;
@@ -104,8 +107,8 @@ class InvoiceController extends Controller
                 'period_end' => $periodEnd->toDateString(),
                 'issue_date' => $issueDate->toDateString(),
                 'due_date' => $dueDate->toDateString(),
-                'status' => BillingInvoice::STATUS_DRAFT,
-                'payment_method' => BillingInvoice::METHOD_PIX,
+                'status' => InvoiceStatus::Draft,
+                'payment_method' => PaymentMethod::Pix,
                 'discount_cents' => 0,
                 'subtotal_cents' => 0,
             ]),
@@ -128,7 +131,7 @@ class InvoiceController extends Controller
             ]);
         }
 
-        $status = $data['status'] ?? BillingInvoice::STATUS_DRAFT;
+        $status = InvoiceStatus::tryFrom((string) ($data['status'] ?? '')) ?? InvoiceStatus::Draft;
 
         $invoice = BillingInvoice::create([
             'number' => $numbers->next(Carbon::parse($data['issue_date'])),
@@ -146,9 +149,9 @@ class InvoiceController extends Controller
             'payment_method' => $data['payment_method'],
             'external_ref' => $data['external_ref'] ?? null,
             'notes' => $data['notes'] ?? null,
-            'approved_at' => $status === BillingInvoice::STATUS_SENT ? now() : null,
-            'approved_by' => $status === BillingInvoice::STATUS_SENT ? $request->user()?->id : null,
-            'delivery_status' => BillingInvoice::DELIVERY_PENDING,
+            'approved_at' => $status === InvoiceStatus::Sent ? now() : null,
+            'approved_by' => $status === InvoiceStatus::Sent ? $request->user()?->id : null,
+            'delivery_status' => InvoiceDeliveryStatus::Pending,
         ]);
 
         $this->replaceItems($invoice, $items);
@@ -158,7 +161,7 @@ class InvoiceController extends Controller
             'type' => ProspectActivity::TYPE_CONTRACT,
             'title' => 'Cobrança criada',
             'body' => $invoice->number.' — R$ '.number_format($amount / 100, 2, ',', '.'),
-            'metadata' => ['invoice_id' => $invoice->id, 'status' => $invoice->status],
+            'metadata' => ['invoice_id' => $invoice->id, 'status' => $invoice->status?->value],
             'completed_at' => now(),
         ]);
 
@@ -245,9 +248,9 @@ class InvoiceController extends Controller
 
         // A sent invoice that changed no longer matches the PDF the client
         // received; ask staff to resend it from the invoice page.
-        if (in_array($invoice->status, [BillingInvoice::STATUS_SENT, BillingInvoice::STATUS_OVERDUE], true)) {
+        if (in_array($invoice->status, [InvoiceStatus::Sent, InvoiceStatus::Overdue], true)) {
             $invoice->forceFill([
-                'delivery_status' => BillingInvoice::DELIVERY_PENDING,
+                'delivery_status' => InvoiceDeliveryStatus::Pending,
                 'delivery_error' => null,
                 'sent_at' => null,
             ])->save();
@@ -277,7 +280,7 @@ class InvoiceController extends Controller
         }
 
         $invoice->forceFill([
-            'status' => BillingInvoice::STATUS_SENT,
+            'status' => InvoiceStatus::Sent,
             'approved_at' => now(),
             'approved_by' => $request->user()?->id,
         ])->save();
@@ -357,7 +360,7 @@ class InvoiceController extends Controller
             return back()->withErrors(['invoice' => 'Cobrança com pagamento não pode ser cancelada.']);
         }
 
-        $invoice->update(['status' => BillingInvoice::STATUS_CANCELLED]);
+        $invoice->update(['status' => InvoiceStatus::Cancelled]);
 
         $invoice->prospect?->activities()->create([
             'user_id' => $request->user()?->id,
@@ -410,20 +413,13 @@ class InvoiceController extends Controller
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
             'issue_date' => ['required', 'date'],
             'due_date' => ['required', 'date', 'after_or_equal:issue_date'],
-            'payment_method' => ['required', Rule::in([
-                BillingInvoice::METHOD_PIX,
-                BillingInvoice::METHOD_CREDIT_CARD,
-                BillingInvoice::METHOD_BOLETO,
-                BillingInvoice::METHOD_TRANSFER,
-                BillingInvoice::METHOD_CASH,
-                BillingInvoice::METHOD_OTHER,
-            ])],
+            'payment_method' => ['required', Rule::in(array_keys(PaymentMethod::options()))],
             'discount' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'external_ref' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:5000'],
             'status' => ['nullable', Rule::in([
-                BillingInvoice::STATUS_DRAFT,
-                BillingInvoice::STATUS_SENT,
+                InvoiceStatus::Draft->value,
+                InvoiceStatus::Sent->value,
             ])],
             'items' => ['nullable', 'array'],
             'items.*.description' => ['required_with:items', 'string', 'max:255'],

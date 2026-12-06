@@ -72,7 +72,7 @@
                 <button type="submit" class="btn btn--small" onclick="return confirm('Aprovar e enviar esta fatura pelo WhatsApp?');">Aprovar e enviar</button>
             </form>
         </div>
-    @elseif ($invoice->delivery_status === \App\Models\BillingInvoice::DELIVERY_FAILED)
+    @elseif ($invoice->delivery_status === \App\Enums\InvoiceDeliveryStatus::Failed)
         <div class="flash" style="background:#2a0a0a;border-color:var(--danger);color:#fecaca;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
             <span>Falha no envio: {{ $invoice->delivery_error ?: 'erro desconhecido' }}.</span>
             <form method="post" action="{{ route('finance.invoices.resend', $invoice) }}">
@@ -230,7 +230,7 @@
                         Método
                         <select name="method">
                             @foreach (['pix' => 'PIX', 'credit_card' => 'Cartão', 'boleto' => 'Boleto', 'transfer' => 'Transferência', 'cash' => 'Dinheiro', 'other' => 'Outro'] as $value => $label)
-                                <option value="{{ $value }}" @selected($invoice->payment_method === $value)>{{ $label }}</option>
+                                <option value="{{ $value }}" @selected($invoice->payment_method?->value === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </label>
@@ -275,7 +275,7 @@
                     <input type="hidden" name="contract_id" value="{{ $invoice->contract_id }}">
                     <input type="hidden" name="amount" value="{{ number_format($invoice->balanceCents() / 100, 2, '.', '') }}">
                     <input type="hidden" name="paid_at" value="{{ now()->toDateString() }}">
-                    <input type="hidden" name="method" value="{{ $invoice->payment_method }}">
+                    <input type="hidden" name="method" value="{{ $invoice->payment_method?->value }}">
                     <button type="submit" class="btn">Receber saldo (<x-money :cents="$invoice->balanceCents()" />)</button>
                 </form>
 

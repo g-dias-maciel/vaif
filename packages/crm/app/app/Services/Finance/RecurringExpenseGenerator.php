@@ -2,6 +2,8 @@
 
 namespace App\Services\Finance;
 
+use App\Enums\ExpenseRecurrence;
+use App\Enums\ExpenseStatus;
 use App\Models\BillingExpense;
 use App\Models\User;
 use Carbon\Carbon;
@@ -18,7 +20,7 @@ class RecurringExpenseGenerator
         $through = $through->copy()->startOfMonth();
 
         $series = BillingExpense::query()
-            ->where('recurrence', BillingExpense::RECURRENCE_MONTHLY)
+            ->where('recurrence', ExpenseRecurrence::Monthly->value)
             ->whereNotNull('recurrence_key')
             ->orderBy('competence_month')
             ->get()
@@ -59,9 +61,9 @@ class RecurringExpenseGenerator
                     'competence_month' => $next->copy()->startOfMonth()->toDateString(),
                     'due_date' => $next->copy()->day($dueDay)->toDateString(),
                     'paid_at' => null,
-                    'status' => BillingExpense::STATUS_PENDING,
+                    'status' => ExpenseStatus::Pending,
                     'payment_method' => $latest->payment_method,
-                    'recurrence' => BillingExpense::RECURRENCE_MONTHLY,
+                    'recurrence' => ExpenseRecurrence::Monthly,
                     'recurrence_key' => $key,
                     'paid_by_partner_id' => $latest->paid_by_partner_id,
                     'notes' => $latest->notes,
