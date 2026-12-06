@@ -50,33 +50,31 @@
             <span class="tag {{ $promo->isActive() ? 'tag-success' : 'tag-muted' }}">{{ $promo->statusLabel() }}</span>
         </div>
 
-        <div class="actions-row">
-            @if ($promo->status !== 'ended')
-                <a href="{{ route('promotions.edit', $promo) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
-            @endif
-
+        <div class="actions-row" style="align-items:center;">
             @if (in_array($promo->status, ['draft', 'paused'], true))
                 <form method="post" action="{{ route('promotions.activate', $promo) }}" class="inline">
                     @csrf
                     <button type="submit" class="btn btn--small">Ativar</button>
                 </form>
-            @endif
-
-            @if ($promo->status === 'active')
+            @elseif ($promo->status === 'active')
                 <form method="post" action="{{ route('promotions.pause', $promo) }}" class="inline">
                     @csrf
                     <button type="submit" class="btn btn--small">Pausar</button>
                 </form>
             @endif
 
-            @if (in_array($promo->status, ['active', 'paused'], true))
-                <form method="post" action="{{ route('promotions.end', $promo) }}" class="inline">
-                    @csrf
-                    <button type="submit" class="btn btn--danger btn--small" onclick="return confirm('Encerrar esta promoção? Cotações abertas serão anuladas.');">Encerrar</button>
-                </form>
-            @endif
-
-            <a href="{{ route('promotions.create', ['from' => $promo->id]) }}" class="btn btn--ghost btn--small">Atribuir a outro artista</a>
+            <x-menu>
+                @if ($promo->status !== 'ended')
+                    <a class="menu__item" href="{{ route('promotions.edit', $promo) }}"><x-icon name="edit" /> Editar</a>
+                @endif
+                <a class="menu__item" href="{{ route('promotions.create', ['from' => $promo->id]) }}"><x-icon name="copy" /> Atribuir a outro artista</a>
+                @if (in_array($promo->status, ['active', 'paused'], true))
+                    <form method="post" action="{{ route('promotions.end', $promo) }}" onsubmit="return confirm('Encerrar esta promoção? Cotações abertas serão anuladas.');">
+                        @csrf
+                        <button type="submit" class="menu__item is-danger"><x-icon name="x" /> Encerrar</button>
+                    </form>
+                @endif
+            </x-menu>
         </div>
     </div>
 @endforeach

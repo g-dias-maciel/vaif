@@ -22,23 +22,25 @@
                 · {{ $prospect->source }}
             </p>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             @if ($prospect->whatsappUrl())
                 <a href="{{ $prospect->whatsappUrl() }}" target="_blank" rel="noopener noreferrer" class="btn btn--icon btn--icon-neutral" title="WhatsApp" aria-label="WhatsApp"><x-icon name="phone" /></a>
             @endif
-            @if ($prospect->instagramUrl())
-                <a href="{{ $prospect->instagramUrl() }}" target="_blank" rel="noopener noreferrer" class="btn btn--icon btn--icon-neutral" title="Instagram" aria-label="Instagram"><x-icon name="instagram" /></a>
-            @endif
             <a href="{{ route('sales.prospects.edit', $prospect) }}" class="btn btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
-            @can('delete', $prospect)
-                @if (! $prospect->isClient())
-                    <form method="post" action="{{ route('sales.prospects.destroy', $prospect) }}" onsubmit="return confirm('Excluir este lead? Esta ação não pode ser desfeita. Clientes e registros financeiros não são excluídos.');" style="margin:0;">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn--icon" title="Excluir" aria-label="Excluir"><x-icon name="trash" /></button>
-                    </form>
+            <x-menu>
+                @if ($prospect->instagramUrl())
+                    <a class="menu__item" href="{{ $prospect->instagramUrl() }}" target="_blank" rel="noopener noreferrer"><x-icon name="instagram" /> Instagram</a>
                 @endif
-            @endcan
+                @can('delete', $prospect)
+                    @if (! $prospect->isClient())
+                        <form method="post" action="{{ route('sales.prospects.destroy', $prospect) }}" onsubmit="return confirm('Excluir este lead? Esta ação não pode ser desfeita. Clientes e registros financeiros não são excluídos.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="menu__item is-danger"><x-icon name="trash" /> Excluir</button>
+                        </form>
+                    @endif
+                @endcan
+            </x-menu>
         </div>
     </div>
 
@@ -100,21 +102,23 @@
 </div>
 
 <div class="panel" style="margin-top:18px;">
-    <h2 class="section-title" style="margin-top:0;">Estágio</h2>
+    <details class="collapse">
+        <summary>Estágio</summary>
 
-    <form method="post" action="{{ route('sales.prospects.stage', $prospect) }}" class="sales-toolbar">
-        @csrf
-        <select name="stage_key">
-            @foreach ($stages as $stage)
-                <option value="{{ $stage->key }}" @selected($prospect->stage_key === $stage->key)>{{ $stage->label_pt }}</option>
-            @endforeach
-        </select>
-        <input type="text" name="lost_reason" value="{{ old('lost_reason') }}" placeholder="Motivo (obrigatório para perdido)">
-        <input type="text" name="note" value="{{ old('note') }}" placeholder="Nota da mudança (opcional)">
-        <button type="submit" class="btn btn--small">Mover estágio</button>
-    </form>
+        <form method="post" action="{{ route('sales.prospects.stage', $prospect) }}" class="sales-toolbar">
+            @csrf
+            <select name="stage_key">
+                @foreach ($stages as $stage)
+                    <option value="{{ $stage->key }}" @selected($prospect->stage_key === $stage->key)>{{ $stage->label_pt }}</option>
+                @endforeach
+            </select>
+            <input type="text" name="lost_reason" value="{{ old('lost_reason') }}" placeholder="Motivo (obrigatório para perdido)">
+            <input type="text" name="note" value="{{ old('note') }}" placeholder="Nota da mudança (opcional)">
+            <button type="submit" class="btn btn--small">Mover estágio</button>
+        </form>
 
-    <p class="meta" style="margin-top:8px;">O estágio Ganho é concluído pelo handoff, disponível quando o prospect está em Proposta.</p>
+        <p class="meta" style="margin-top:8px;">O estágio Adquirido é concluído pelo handoff, disponível quando o prospect está em Proposta.</p>
+    </details>
 </div>
 
 @if ($prospect->stage_key === 'proposta' && $prospect->artist_id === null && $prospect->handoff_at === null)
@@ -181,14 +185,16 @@
 @endif
 
 <div class="panel" style="margin-top:18px;">
-    <h2 class="section-title" style="margin-top:0;">Próxima ação</h2>
+    <details class="collapse">
+        <summary>Próxima ação</summary>
 
-    <form method="post" action="{{ route('sales.prospects.next-action', $prospect) }}" class="sales-toolbar">
-        @csrf
-        <input type="datetime-local" name="next_action_at" value="{{ old('next_action_at', $prospect->next_action_at?->format('Y-m-d\TH:i')) }}">
-        <input type="text" name="next_action_note" value="{{ old('next_action_note', $prospect->next_action_note) }}" placeholder="O que precisa acontecer?">
-        <button type="submit" class="btn btn--small">Salvar</button>
-    </form>
+        <form method="post" action="{{ route('sales.prospects.next-action', $prospect) }}" class="sales-toolbar">
+            @csrf
+            <input type="datetime-local" name="next_action_at" value="{{ old('next_action_at', $prospect->next_action_at?->format('Y-m-d\TH:i')) }}">
+            <input type="text" name="next_action_note" value="{{ old('next_action_note', $prospect->next_action_note) }}" placeholder="O que precisa acontecer?">
+            <button type="submit" class="btn btn--small">Salvar</button>
+        </form>
+    </details>
 </div>
 
 <div class="panel" style="margin-top:18px;">

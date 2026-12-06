@@ -81,4 +81,10 @@
     }
     .assign-select:focus { outline: none; border-color: var(--gold); }
     .assign-owner { color: var(--muted); font-size: .72rem; }
+    .collapse > summary { cursor: pointer; list-style: none; font-size: .72rem; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    .collapse > summary::-webkit-details-marker { display: none; }
+    .collapse > summary::before { content: '▸'; color: var(--gold); font-size: .8rem; }
+    .collapse[open] > summary::before { content: '▾'; }
+    .collapse[open] > summary { margin-bottom: 14px; color: var(--ink); }
+    .collapse > summary:hover { color: var(--gold); }
 </style>

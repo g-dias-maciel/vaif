@@ -17,16 +17,18 @@
                     <span class="badge">{{ $a->status }}</span>
                 </a>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                    <a href="{{ route('artists.select', $a) }}" class="btn btn--ghost btn--small" style="flex:0 0 auto;">Abrir CRM</a>
-                    <a href="{{ route('artists.edit', $a) }}" class="btn btn--small btn--icon btn--icon-neutral" style="flex:0 0 auto;" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
-                    <form method="post" action="{{ route('artists.toggle', $a) }}" class="inline">
-                        @csrf
-                        @if ($a->status === 'live' || $a->status === 'onboarding')
-                            <button type="submit" class="btn btn--danger btn--small">Pausar agente</button>
-                        @elseif ($a->status === 'suspended')
-                            <button type="submit" class="btn btn--small">Reativar agente</button>
-                        @endif
-                    </form>
+                    <x-menu>
+                        <a class="menu__item" href="{{ route('artists.select', $a) }}"><x-icon name="external" /> Abrir CRM</a>
+                        <a class="menu__item" href="{{ route('artists.edit', $a) }}"><x-icon name="edit" /> Editar</a>
+                        <form method="post" action="{{ route('artists.toggle', $a) }}">
+                            @csrf
+                            @if ($a->status === 'live' || $a->status === 'onboarding')
+                                <button type="submit" class="menu__item"><x-icon name="bell-off" /> Pausar agente</button>
+                            @elseif ($a->status === 'suspended')
+                                <button type="submit" class="menu__item"><x-icon name="rotate" /> Reativar agente</button>
+                            @endif
+                        </form>
+                    </x-menu>
                 </div>
             </li>
         @empty
