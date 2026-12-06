@@ -1117,40 +1117,45 @@
                 }
             });
 
-            // data-confirm on a <form>.
+            // data-confirm on a <form> or on its submit button.
             document.addEventListener('submit', function (event) {
                 var form = event.target;
 
-                if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+                if (!(form instanceof HTMLFormElement)) return;
 
                 if (form.dataset.confirmed === '1') {
                     delete form.dataset.confirmed;
                     return;
                 }
 
+                var submitter = event.submitter || null;
+                var message = form.dataset.confirm || (submitter && submitter.dataset.confirm) || '';
+
+                if (!message) return;
+
                 event.preventDefault();
                 event.stopImmediatePropagation();
 
-                var submitter = event.submitter || null;
+                var danger = form.dataset.confirmDanger === '1'
+                    || (submitter && submitter.dataset.confirmDanger === '1');
 
-                open(form.dataset.confirm, function () {
+                open(message, function () {
                     form.dataset.confirmed = '1';
                     if (typeof form.requestSubmit === 'function') {
                         submitter ? form.requestSubmit(submitter) : form.requestSubmit();
                     } else {
                         form.submit();
                     }
-                }, { danger: form.dataset.confirmDanger === '1' });
+                }, { danger: danger });
             }, true);
 
-            // data-confirm on a link or submit button.
+            // data-confirm on a link (submit buttons are handled by the form).
             document.addEventListener('click', function (event) {
                 var el = event.target.closest('[data-confirm]');
 
                 if (!el || el.tagName === 'FORM') return;
 
-                // A form-level confirmation wins for its own submit button.
-                if (el.form && el.form.dataset.confirm) return;
+                if (el.form && String(el.type || '').toLowerCase() === 'submit') return;
 
                 if (el.dataset.confirmed === '1') {
                     delete el.dataset.confirmed;
@@ -1161,17 +1166,6 @@
                 event.stopImmediatePropagation();
 
                 open(el.dataset.confirm, function () {
-                    if (el.tagName === 'A') {
-                        el.dataset.confirmed = '1';
-                        el.click();
-                        return;
-                    }
-
-                    if (el.form && typeof el.form.requestSubmit === 'function') {
-                        el.form.requestSubmit(el);
-                        return;
-                    }
-
                     el.dataset.confirmed = '1';
                     el.click();
                 }, { danger: el.dataset.confirmDanger === '1' });
