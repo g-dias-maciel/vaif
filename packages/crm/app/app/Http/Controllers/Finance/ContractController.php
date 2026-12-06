@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Finance;
 
 use App\Http\Controllers\Controller;
+use App\Models\Artist;
 use App\Models\Prospect;
 use App\Models\ProspectActivity;
 use App\Models\ProspectContract;
@@ -10,6 +11,7 @@ use App\Services\Finance\InvoiceGenerator;
 use App\Support\FinanceNavigation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -61,6 +63,7 @@ class ContractController extends Controller
         $data = $this->validated($request, $prospect);
 
         $this->guardAgainstDuplicateActive($prospect, null, $data['status']);
+        $this->ensureArtistLinked($prospect, $data['status']);
 
         $contract = $prospect->contracts()->create($this->attributes($data, $prospect));
 
@@ -69,7 +72,7 @@ class ContractController extends Controller
 
         return redirect()
             ->to(FinanceNavigation::backUrl($request->input('return_to'), route('finance.clients')))
-            ->with('status', 'Contrato criado para '.$prospect->name.'.');
+            ->with('status', $this->contractFlash('Contrato criado para '.$prospect->name.'.', $prospect, $data['status']));
     }
 
     public function edit(ProspectContract $contract)
@@ -89,6 +92,7 @@ class ContractController extends Controller
         $data = $this->validated($request, $prospect);
 
         $this->guardAgainstDuplicateActive($prospect, $contract->id, $data['status']);
+        $this->ensureArtistLinked($prospect, $data['status']);
 
         $oldPlan = $contract->plan;
         $contract->update($this->attributes($data, $prospect, $contract));
@@ -98,7 +102,7 @@ class ContractController extends Controller
 
         return redirect()
             ->to(FinanceNavigation::backUrl($request->input('return_to'), route('finance.clients')))
-            ->with('status', 'Contrato atualizado.');
+            ->with('status', $this->contractFlash('Contrato atualizado.', $prospect, $data['status']));
     }
 
     /**
@@ -256,6 +260,62 @@ class ContractController extends Controller
             'billing_address' => $data['billing_address'] ?? $prospect->billing_address,
             'tax_id' => $data['tax_id'] ?? $prospect->tax_id,
         ]);
+    }
+
+    /**
+     * When an active contract is created/edited for a prospect that is not
+     * linked to an Artist yet, link it to the single unlinked Artist with the
+     * same name. Keeps leads, clients and contracts connected when staff
+     * creates the Artist first and the contract later (bypassing the handoff).
+     */
+    private function ensureArtistLinked(Prospect $prospect, string $status): void
+    {
+        if ($prospect->artist_id !== null || $status !== ProspectContract::STATUS_ACTIVE) {
+            return;
+        }
+
+        $name = mb_strtolower(trim((string) $prospect->name));
+
+        if ($name === '') {
+            return;
+        }
+
+        $matches = Artist::query()
+            ->whereRaw('lower(name) = ?', [$name])
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('prospects')
+                    ->whereColumn('prospects.artist_id', 'artists.id');
+            })
+            ->limit(2)
+            ->get();
+
+        if ($matches->count() !== 1) {
+            return;
+        }
+
+        $artist = $matches->first();
+
+        DB::transaction(function () use ($prospect, $artist): void {
+            $prospect->update([
+                'artist_id' => $artist->id,
+                'stage_key' => 'ganho',
+                'handoff_at' => $prospect->handoff_at ?? now(),
+                'next_action_at' => null,
+                'lost_reason' => null,
+            ]);
+
+            $prospect->contracts()->whereNull('artist_id')->update(['artist_id' => $artist->id]);
+        });
+    }
+
+    private function contractFlash(string $message, Prospect $prospect, string $status): string
+    {
+        if ($status === ProspectContract::STATUS_ACTIVE && $prospect->artist_id === null) {
+            return $message.' Atenção: o cliente não está vinculado a um artista — ajuste em Artistas para conectar o CRM ao contrato.';
+        }
+
+        return $message;
     }
 
     private function guardAgainstDuplicateActive(Prospect $prospect, ?string $ignoreId, string $status): void

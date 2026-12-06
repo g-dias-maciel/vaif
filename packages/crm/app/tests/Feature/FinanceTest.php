@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Artist;
 use App\Models\BillingInvoice;
 use App\Models\BillingPayment;
 use App\Models\BillingSetting;
@@ -268,6 +269,37 @@ class FinanceTest extends TestCase
                 'status' => 'active',
             ])
             ->assertSessionHasErrors('status');
+    }
+
+    public function test_creating_an_active_contract_links_an_orphan_client_to_the_matching_artist(): void
+    {
+        $artist = Artist::create([
+            'name' => 'Cliente Financeiro',
+            'status' => 'onboarding',
+            'wa_session_slug' => 'cliente-financeiro',
+        ]);
+
+        $this->assertNull($this->prospect->artist_id);
+
+        $this->actingAs($this->staff)
+            ->post(route('finance.contracts.store', $this->prospect), [
+                'plan' => 'semestral',
+                'monthly_value' => 1800,
+                'total_value' => 10800,
+                'start_date' => now()->toDateString(),
+                'billing_day' => 10,
+                'billing_mode' => 'pix',
+                'payment_method' => 'pix',
+                'status' => 'active',
+                'signed_at' => now()->toDateString(),
+            ])
+            ->assertRedirect();
+
+        $contract = $this->prospect->contracts()->firstOrFail();
+
+        $this->assertSame($artist->id, $this->prospect->fresh()->artist_id);
+        $this->assertSame($artist->id, $contract->artist_id);
+        $this->assertSame('ganho', $this->prospect->fresh()->stage_key);
     }
 
     public function test_staff_can_create_a_manual_invoice_and_open_its_receipt(): void
