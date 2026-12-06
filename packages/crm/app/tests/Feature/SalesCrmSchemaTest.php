@@ -77,7 +77,7 @@ class SalesCrmSchemaTest extends TestCase
             'campaign_id' => $campaign->id,
         ]);
 
-        $this->assertSame(Prospect::BAND_ENTRY, $prospect->revenue_band);
+        $this->assertSame(Prospect::BAND_ENTRY, $prospect->revenue_band?->value);
         $this->assertGreaterThanOrEqual(0, $prospect->score);
         $this->assertLessThanOrEqual(100, $prospect->score);
         $this->assertTrue($prospect->isBacklog());

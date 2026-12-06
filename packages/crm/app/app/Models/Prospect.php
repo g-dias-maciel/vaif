@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CallOutcome;
+use App\Enums\ContractStatus;
 use App\Enums\RevenueBand;
 use App\Enums\StageKey;
 use Illuminate\Database\Eloquent\Builder;
@@ -134,6 +135,7 @@ class Prospect extends Model
         'score' => 'integer',
         'stage_key' => StageKey::class,
         'call_outcome' => CallOutcome::class,
+        'revenue_band' => RevenueBand::class,
         'booked_call_at' => 'datetime',
         'call_outcome_at' => 'datetime',
         'reminded_at' => 'datetime',
@@ -324,7 +326,7 @@ class Prospect extends Model
 
         if ($this->relationLoaded('contracts')) {
             return $this->contracts->contains(
-                fn (ProspectContract $contract): bool => $contract->status === ProspectContract::STATUS_ACTIVE,
+                fn (ProspectContract $contract): bool => $contract->status === ContractStatus::Active,
             );
         }
 
@@ -348,7 +350,7 @@ class Prospect extends Model
         }
 
         if ($this->relationLoaded('contracts')) {
-            $contract = $this->contracts->firstWhere('status', ProspectContract::STATUS_ACTIVE);
+            $contract = $this->contracts->firstWhere('status', ContractStatus::Active);
 
             return $contract?->planLabel();
         }
@@ -483,7 +485,7 @@ class Prospect extends Model
 
     public function bandLabel(): string
     {
-        return RevenueBand::tryFrom((string) $this->revenue_band)?->label() ?? 'Sem dado';
+        return $this->revenue_band?->label() ?? 'Sem dado';
     }
 
     public function revenueLabel(): string

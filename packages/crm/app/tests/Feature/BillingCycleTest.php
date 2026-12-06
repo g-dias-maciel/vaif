@@ -103,7 +103,7 @@ class BillingCycleTest extends TestCase
 
         $contract = $this->prospect->contracts()->firstOrFail();
 
-        $this->assertSame(ProspectContract::PLAN_MONTHLY_2K, $contract->plan);
+        $this->assertSame(ProspectContract::PLAN_MONTHLY_2K, $contract->plan?->value);
         $this->assertSame(200_000, $contract->monthly_value_cents);
         $this->assertSame('Mensal 2K', $contract->planLabel());
         $this->assertSame('2026-12-02', $contract->next_invoice_at->toDateString());

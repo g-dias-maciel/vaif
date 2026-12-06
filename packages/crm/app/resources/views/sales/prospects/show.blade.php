@@ -286,12 +286,12 @@
             <tbody>
                 @foreach ($prospect->contracts as $contract)
                     <tr>
-                        <td>{{ $contract->plan }}</td>
+                        <td>{{ $contract->plan?->label() }}</td>
                         <td>R$ {{ number_format($contract->monthly_value_cents / 100, 0, ',', '.') }}</td>
                         <td>R$ {{ number_format($contract->total_value_cents / 100, 0, ',', '.') }}</td>
                         <td>{{ $contract->start_date?->format('d/m/Y') ?? '—' }}</td>
                         <td>{{ $contract->end_date?->format('d/m/Y') ?? '—' }}</td>
-                        <td>{{ $contract->status }}</td>
+                        <td>{{ $contract->status?->label() }}</td>
                     </tr>
                 @endforeach
             </tbody>

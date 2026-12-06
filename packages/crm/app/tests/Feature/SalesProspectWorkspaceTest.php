@@ -189,7 +189,7 @@ class SalesProspectWorkspaceTest extends TestCase
         $this->assertSame('novo', $created->stage_key?->value);
         $this->assertSame($this->sales->id, $created->owner_id);
         $this->assertSame(1_500_000, $created->revenue_monthly_cents);
-        $this->assertSame(Prospect::BAND_RETAINER, $created->revenue_band);
+        $this->assertSame(Prospect::BAND_RETAINER, $created->revenue_band?->value);
     }
 
     public function test_sales_cannot_reassign_to_another_owner(): void
@@ -242,7 +242,7 @@ class SalesProspectWorkspaceTest extends TestCase
         $this->assertSame(2_000_000, $prospect->revenue_monthly_cents);
         $this->assertSame(200_000, $prospect->ticket_cents);
         $this->assertSame(12, $prospect->sessions_monthly);
-        $this->assertSame(Prospect::BAND_RETAINER, $prospect->revenue_band);
+        $this->assertSame(Prospect::BAND_RETAINER, $prospect->revenue_band?->value);
         $this->assertSame('Ligar para fechar.', $prospect->next_action_note);
         $this->assertNotNull($prospect->next_action_at);
     }

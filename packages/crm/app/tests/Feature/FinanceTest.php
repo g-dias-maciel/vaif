@@ -368,7 +368,7 @@ class FinanceTest extends TestCase
             ->assertRedirect();
 
         $contract->refresh();
-        $this->assertSame(ProspectContract::STATUS_ENDED, $contract->status);
+        $this->assertSame(ProspectContract::STATUS_ENDED, $contract->status?->value);
         $this->assertNotNull($contract->end_date);
         $this->assertNull($contract->next_invoice_at);
         $this->assertNull($contract->next_charge_at);

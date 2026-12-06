@@ -39,7 +39,7 @@ class SalesIngestTest extends TestCase
         $this->assertTrue($prospect->isActive());
         $this->assertSame('novo', $prospect->stage_key?->value);
         $this->assertSame(1_200_000, $prospect->revenue_monthly_cents);
-        $this->assertSame(Prospect::BAND_ENTRY, $prospect->revenue_band);
+        $this->assertSame(Prospect::BAND_ENTRY, $prospect->revenue_band?->value);
         $this->assertSame('meta', $prospect->utm_source);
         $this->assertSame('cpc', $prospect->utm_medium);
         $this->assertSame('coorte', $prospect->utm_campaign);

@@ -2,6 +2,7 @@
 
 namespace App\Services\Finance;
 
+use App\Enums\ContractStatus;
 use App\Models\BillingInvoice;
 use App\Models\BillingSetting;
 use App\Models\ProspectContract;
@@ -26,7 +27,7 @@ class InvoiceGenerator
     {
         $asOf = ($asOf ?? now())->copy()->startOfDay();
 
-        if ($contract->status !== ProspectContract::STATUS_ACTIVE || $contract->isCard()) {
+        if ($contract->status !== ContractStatus::Active || $contract->isCard()) {
             return null;
         }
 

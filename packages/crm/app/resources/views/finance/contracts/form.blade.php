@@ -40,14 +40,14 @@
             @if ($editing && $contract->prospect)
                 <a href="{{ route('sales.prospects.show', $prospect) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Prospect" aria-label="Prospect"><x-icon name="external" /></a>
             @endif
-            @if ($editing && $contract->isPix() && $contract->status === 'active')
+            @if ($editing && $contract->isPix() && $contract->status === \App\Enums\ContractStatus::Active)
                 <form method="post" action="{{ route('finance.contracts.generate-invoice', $contract) }}" onsubmit="return confirm('Gerar a próxima cobrança agora?');">
                     @csrf
                     <input type="hidden" name="return_to" value="{{ url()->full() }}">
                     <button type="submit" class="btn btn--small">Gerar cobrança</button>
                 </form>
             @endif
-            @if ($editing && $contract->status === 'active')
+            @if ($editing && $contract->status === \App\Enums\ContractStatus::Active)
                 <form method="post" action="{{ route('finance.contracts.finish', $contract) }}" onsubmit="return confirm('Encerrar este contrato? O cliente vai para Antigos clientes se não houver outro contrato ativo.');">
                     @csrf
                     <input type="hidden" name="return_to" value="{{ url()->full() }}">
@@ -87,7 +87,7 @@
                     'full_service' => ['Full service — R$ 15.000', '15000'],
                     'members_area' => ['697 — Área de membros', '0'],
                 ] as $value => [$label, $defaultMonthly])
-                    <option value="{{ $value }}" data-monthly="{{ $defaultMonthly }}" @selected(old('plan', $contract->plan) === $value)>{{ $label }}</option>
+                    <option value="{{ $value }}" data-monthly="{{ $defaultMonthly }}" @selected(old('plan', $contract->plan?->value) === $value)>{{ $label }}</option>
                 @endforeach
             </select>
         </label>
@@ -96,7 +96,7 @@
             Status
             <select name="status">
                 @foreach (['draft' => 'Rascunho', 'active' => 'Ativo', 'ended' => 'Encerrado', 'churned' => 'Churn'] as $value => $label)
-                    <option value="{{ $value }}" @selected(old('status', $contract->status) === $value)>{{ $label }}</option>
+                    <option value="{{ $value }}" @selected(old('status', $contract->status?->value) === $value)>{{ $label }}</option>
                 @endforeach
             </select>
         </label>

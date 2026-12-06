@@ -50,7 +50,7 @@
                 <a href="{{ route('finance.contracts.create', ['prospect' => $prospect, 'return_to' => url()->full()]) }}" class="btn btn--small">Vincular contrato</a>
             @endif
 
-            @if ($activeContract && $activeContract->status === 'active')
+            @if ($activeContract && $activeContract->status === \App\Enums\ContractStatus::Active)
                 <form method="post" action="{{ route('finance.contracts.finish', $activeContract) }}" onsubmit="return confirm('Encerrar este contrato? O cliente vai para Antigos clientes se não houver outro contrato ativo.');">
                     @csrf
                     <input type="hidden" name="return_to" value="{{ url()->full() }}">

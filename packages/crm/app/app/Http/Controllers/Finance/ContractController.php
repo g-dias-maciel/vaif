@@ -94,7 +94,7 @@ class ContractController extends Controller
         $this->guardAgainstDuplicateActive($prospect, $contract->id, $data['status']);
         $this->ensureArtistLinked($prospect, $data['status']);
 
-        $oldPlan = $contract->plan;
+        $oldPlan = $contract->plan?->value;
         $contract->update($this->attributes($data, $prospect, $contract));
 
         $this->updateBillingData($prospect, $data);
@@ -391,10 +391,10 @@ class ContractController extends Controller
             ),
             'metadata' => array_filter([
                 'contract_id' => $contract->id,
-                'plan' => $contract->plan,
+                'plan' => $contract->plan?->value,
                 'old_plan' => $oldPlan,
                 'billing_mode' => $contract->billing_mode,
-                'status' => $contract->status,
+                'status' => $contract->status?->value,
             ]),
             'completed_at' => now(),
         ]);

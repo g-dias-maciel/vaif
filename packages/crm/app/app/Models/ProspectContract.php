@@ -5,8 +5,7 @@ namespace App\Models;
 use Carbon\Carbon;
 use App\Enums\ContractPlan;
 use App\Enums\ContractStatus;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Builder;use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -76,6 +75,8 @@ class ProspectContract extends Model
         'end_date' => 'date',
         'signed_at' => 'datetime',
         'billing_day' => 'integer',
+        'plan' => ContractPlan::class,
+        'status' => ContractStatus::class,
         'next_invoice_at' => 'date',
         'next_charge_at' => 'date',
     ];
@@ -107,7 +108,7 @@ class ProspectContract extends Model
 
     public function isMembersArea(): bool
     {
-        return $this->plan === self::PLAN_MEMBERS_AREA;
+        return $this->plan === ContractPlan::MembersArea;
     }
 
     public function isCard(): bool
@@ -180,16 +181,16 @@ class ProspectContract extends Model
 
     public function planLabel(): string
     {
-        return ContractPlan::tryFrom((string) $this->plan)?->label() ?? ucfirst((string) $this->plan);
+        return $this->plan?->label() ?? '—';
     }
 
     public function statusLabel(): string
     {
-        return ContractStatus::tryFrom((string) $this->status)?->label() ?? ucfirst((string) $this->status);
+        return $this->status?->label() ?? '—';
     }
 
     public function statusTone(): string
     {
-        return ContractStatus::tryFrom((string) $this->status)?->tone() ?? 'muted';
+        return $this->status?->tone() ?? 'muted';
     }
 }

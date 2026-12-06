@@ -78,7 +78,7 @@ class SalesHandoffTest extends TestCase
 
         $contract = $this->prospect->contracts()->firstOrFail();
 
-        $this->assertSame('semestral', $contract->plan);
+        $this->assertSame('semestral', $contract->plan?->value);
         $this->assertSame(180_000, $contract->monthly_value_cents);
         $this->assertSame(1_080_000, $contract->total_value_cents);
         $this->assertSame($artist->id, $contract->artist_id);
@@ -115,7 +115,7 @@ class SalesHandoffTest extends TestCase
 
         $contract = $this->prospect->contracts()->firstOrFail();
 
-        $this->assertSame('members_area', $contract->plan);
+        $this->assertSame('members_area', $contract->plan?->value);
         $this->assertSame(0, $contract->monthly_value_cents);
         $this->assertSame(69_700, $contract->total_value_cents);
         $this->assertNull($contract->artist_id);
