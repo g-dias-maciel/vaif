@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Backlog de vendas')
+@section('title', 'Reativação de vendas')
 
 @section('content')
 @include('sales.partials.styles')
@@ -8,17 +8,17 @@
 <div class="panel">
     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:12px;">
         <div>
-            <h1 style="margin:0;">Backlog</h1>
-            <p class="meta" style="margin-top:6px;">{{ $prospects->count() }} prospect(s) importados da calculadora. Priorize por banda e por call agendada.</p>
+            <h1 style="margin:0;">Reativação</h1>
+            <p class="meta" style="margin-top:6px;">{{ $prospects->count() }} lead(s) no backlog para reativar — priorize por banda e por no-show.</p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <a href="{{ route('sales.pipeline') }}" class="btn btn--ghost">Abrir pipeline</a>
             <a href="{{ route('sales.dashboard') }}" class="btn btn--ghost">Cockpit</a>
+            <a href="{{ route('sales.pipeline') }}" class="btn btn--ghost">Pipeline</a>
         </div>
     </div>
 
     <div class="flash" style="background:#0a1f2a;border-color:#60a5fa;color:#93c5fd;">
-        Quem tem <strong>call agendada</strong> já conversou com a VAIF no passado. Esses são os primeiros da fila.
+        No-shows e leads frios caem aqui. <strong>Reativar</strong> devolve o lead ao pipeline para uma nova tentativa.
     </div>
 
     <form method="get" data-auto-filter action="{{ route('sales.backlog') }}" class="sales-toolbar">
@@ -38,10 +38,12 @@
             @endforeach
         </select>
 
-        <label class="sales-check">
-            <input type="checkbox" name="booked" value="1" @checked(request()->boolean('booked'))>
-            Só com call agendada
-        </label>
+        <select name="outcome">
+            <option value="">Todos os resultados</option>
+            @foreach ($outcomes as $key => $label)
+                <option value="{{ $key }}" @selected(request('outcome') === $key)>{{ $label }}</option>
+            @endforeach
+        </select>
 
         <label class="sales-check">
             <input type="checkbox" name="with_revenue" value="1" @checked(request()->boolean('with_revenue'))>
@@ -53,7 +55,7 @@
     </form>
 
     @if ($prospects->isEmpty())
-        <p class="sales-empty">Nenhum prospect no backlog com esses filtros.</p>
+        <p class="sales-empty">Nenhum lead na reativação com esses filtros.</p>
     @else
         <table class="sales-table">
             <thead>
@@ -61,8 +63,8 @@
                     <th>Prospect</th>
                     <th>Banda</th>
                     <th>Receita</th>
-                    <th>Fonte</th>
-                    <th>Call agendada</th>
+                    <th>Resultado</th>
+                    <th>Último contato</th>
                     <th>Dono</th>
                     <th></th>
                 </tr>
@@ -81,14 +83,17 @@
                         </td>
                         <td>@include('sales.partials.band', ['prospect' => $prospect])</td>
                         <td>{{ $prospect->revenueLabel() }}</td>
-                        <td>{{ $prospect->source }}</td>
-                        <td>{{ $prospect->booked_call_at?->format('d/m/Y') ?? '—' }}</td>
+                        <td>{{ $prospect->callOutcomeLabel() ?? '—' }}</td>
+                        <td>{{ $prospect->last_contact_at?->format('d/m/Y') ?? 'sem contato' }}</td>
                         <td>{{ $prospect->owner?->name ?? '—' }}</td>
                         <td>
-                            <form method="post" action="{{ route('sales.backlog.promote', $prospect) }}">
-                                @csrf
-                                <button type="submit" class="btn btn--small">Promover</button>
-                            </form>
+                            <div class="queue-actions-inner">
+                                <form method="post" action="{{ route('sales.backlog.promote', $prospect) }}">
+                                    @csrf
+                                    <button type="submit" class="btn btn--small">Reativar</button>
+                                </form>
+                                <a class="btn btn--ghost btn--small" href="{{ route('sales.prospects.draft', ['prospect' => $prospect, 'kind' => 'reactivation']) }}">Sugerir msg</a>
+                            </div>
                         </td>
                     </tr>
                 @endforeach

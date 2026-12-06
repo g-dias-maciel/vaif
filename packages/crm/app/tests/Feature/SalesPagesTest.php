@@ -43,6 +43,7 @@ class SalesPagesTest extends TestCase
             ->get('/sales')
             ->assertOk()
             ->assertSee('Cockpit de vendas')
+            ->assertSee('Follow-up')
             ->assertSee('Artista Ativo')
             ->assertSee('R$ 1.800');
     }
@@ -87,7 +88,7 @@ class SalesPagesTest extends TestCase
         $this->assertDatabaseHas('prospect_activities', [
             'prospect_id' => $backlog->id,
             'type' => 'stage_change',
-            'title' => 'Promovido do backlog',
+            'title' => 'Reativado para o pipeline',
         ]);
     }
 
@@ -101,6 +102,98 @@ class SalesPagesTest extends TestCase
             ->assertSee('Coorte Fundadora')
             ->assertSee('R$ 3.000')
             ->assertSee('R$ 1.500');
+    }
+
+    public function test_cockpit_lists_todays_booked_calls(): void
+    {
+        $prospect = Prospect::create([
+            'name' => 'Artista Call Hoje',
+            'whatsapp_e164' => '+5511999990100',
+            'status' => Prospect::STATUS_ACTIVE,
+            'stage_key' => 'call_agendada',
+            'booked_call_at' => now()->setTime(14, 0),
+            'next_action_at' => now()->addHour(),
+        ]);
+
+        $this->actingAs($this->sales)
+            ->get('/sales')
+            ->assertOk()
+            ->assertSee('Hoje e amanhã')
+            ->assertSee('Artista Call Hoje');
+    }
+
+    public function test_marking_no_show_moves_the_lead_to_reactivation(): void
+    {
+        $prospect = $this->prospectWithPastCall();
+
+        $this->actingAs($this->sales)
+            ->post(route('sales.prospects.outcome', $prospect), ['outcome' => 'no_show'])
+            ->assertRedirect();
+
+        $prospect->refresh();
+
+        $this->assertTrue($prospect->isBacklog());
+        $this->assertSame(Prospect::CALL_OUTCOME_NO_SHOW, $prospect->call_outcome);
+        $this->assertSame(Prospect::REACTIVATION_QUEUED, $prospect->reactivation_status);
+        $this->assertNotNull($prospect->call_outcome_at);
+    }
+
+    public function test_marking_attended_advances_the_stage(): void
+    {
+        $prospect = $this->prospectWithPastCall();
+
+        $this->actingAs($this->sales)
+            ->post(route('sales.prospects.outcome', $prospect), ['outcome' => 'attended'])
+            ->assertRedirect();
+
+        $prospect->refresh();
+
+        $this->assertSame(Prospect::CALL_OUTCOME_ATTENDED, $prospect->call_outcome);
+        $this->assertSame('call_realizada', $prospect->stage_key);
+        $this->assertNotNull($prospect->last_contact_at);
+    }
+
+    public function test_draft_is_suggest_only_and_never_sent(): void
+    {
+        $prospect = $this->prospectWithPastCall();
+
+        $this->actingAs($this->sales)
+            ->get(route('sales.prospects.draft', ['prospect' => $prospect, 'kind' => 'no_show']))
+            ->assertOk()
+            ->assertSee('Sugestão de mensagem')
+            ->assertSee($prospect->name)
+            ->assertSee('não é enviada automaticamente');
+    }
+
+    public function test_backlog_reactivates_an_archived_lead(): void
+    {
+        $archived = Prospect::create([
+            'name' => 'Artista Arquivado',
+            'whatsapp_e164' => '+5511999990200',
+            'status' => Prospect::STATUS_ARCHIVED,
+            'source' => 'notion_finance',
+        ]);
+
+        $this->actingAs($this->sales)
+            ->post(route('sales.backlog.promote', $archived))
+            ->assertRedirect();
+
+        $archived->refresh();
+
+        $this->assertTrue($archived->isActive());
+        $this->assertSame(Prospect::REACTIVATION_REACTIVATED, $archived->reactivation_status);
+    }
+
+    private function prospectWithPastCall(): Prospect
+    {
+        return Prospect::create([
+            'name' => 'Artista Sem Resultado',
+            'whatsapp_e164' => '+5511999990300',
+            'status' => Prospect::STATUS_ACTIVE,
+            'stage_key' => 'call_agendada',
+            'booked_call_at' => now()->subDay(),
+            'next_action_at' => now()->addHour(),
+        ]);
     }
 
     /**
@@ -127,7 +220,7 @@ class SalesPagesTest extends TestCase
             'sessions_monthly' => 10,
             'admin_hours_day' => 2,
             'campaign_id' => $campaign->id,
-            'next_action_at' => now()->addDay(),
+            'next_action_at' => now()->subHour(),
         ]);
 
         $backlog = Prospect::create([

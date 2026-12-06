@@ -9,13 +9,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
+/**
+ * The reactivation pool: backlog and archived leads (including no-shows) that
+ * we want to bring back into the pipeline instead of letting them rot.
+ */
 class BacklogController extends Controller
 {
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', Prospect::class);
 
-        $query = Prospect::backlog()->with('owner');
+        $query = Prospect::whereIn('status', [Prospect::STATUS_BACKLOG, Prospect::STATUS_ARCHIVED])
+            ->with(['owner', 'stage']);
 
         if ($band = $request->query('band')) {
             $query->where('revenue_band', $band);
@@ -23,6 +28,10 @@ class BacklogController extends Controller
 
         if ($source = $request->query('source')) {
             $query->where('source', $source);
+        }
+
+        if ($outcome = $request->query('outcome')) {
+            $query->where('call_outcome', $outcome);
         }
 
         if ($request->boolean('booked')) {
@@ -55,28 +64,36 @@ class BacklogController extends Controller
             ->limit(300)
             ->get();
 
-        $sources = Prospect::backlog()
+        $sources = Prospect::whereIn('status', [Prospect::STATUS_BACKLOG, Prospect::STATUS_ARCHIVED])
             ->select('source')
             ->distinct()
             ->orderBy('source')
             ->pluck('source');
 
         $bands = Prospect::bandLabels();
+        $outcomes = [
+            Prospect::CALL_OUTCOME_NO_SHOW => 'Não compareceu',
+            Prospect::CALL_OUTCOME_CANCELLED => 'Cancelou',
+            Prospect::CALL_OUTCOME_RESCHEDULED => 'Reagendou',
+        ];
 
-        return view('sales.backlog', compact('prospects', 'sources', 'bands'));
+        return view('sales.backlog', compact('prospects', 'sources', 'bands', 'outcomes'));
     }
 
     public function promote(Request $request, Prospect $prospect): RedirectResponse
     {
         Gate::authorize('update', $prospect);
 
-        if (! $prospect->isBacklog()) {
-            return back()->with('error', 'Este prospect não está no backlog.');
+        if (! $prospect->isBacklog() && ! $prospect->isArchived()) {
+            return back()->with('error', 'Este prospect não está na reativação.');
         }
+
+        $from = $prospect->status;
 
         $prospect->update([
             'status' => Prospect::STATUS_ACTIVE,
             'stage_key' => 'novo',
+            'reactivation_status' => Prospect::REACTIVATION_REACTIVATED,
             'next_action_at' => now()->addDay(),
             'owner_id' => $prospect->owner_id ?? $request->user()->id,
         ]);
@@ -84,13 +101,14 @@ class BacklogController extends Controller
         $prospect->activities()->create([
             'user_id' => $request->user()->id,
             'type' => 'stage_change',
-            'title' => 'Promovido do backlog',
+            'title' => 'Reativado para o pipeline',
             'metadata' => [
-                'from' => Prospect::STATUS_BACKLOG,
+                'from' => $from,
                 'to' => 'novo',
             ],
+            'completed_at' => now(),
         ]);
 
-        return back()->with('status', $prospect->name.' foi promovido ao pipeline.');
+        return back()->with('status', $prospect->name.' foi reativado no pipeline.');
     }
 }

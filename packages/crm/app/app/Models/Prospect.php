@@ -35,6 +35,24 @@ class Prospect extends Model
 
     public const BAND_UNKNOWN = 'unknown';
 
+    // Outcome of a booked sales call (the cockpit's daily queue).
+    public const CALL_OUTCOME_SCHEDULED = 'scheduled';
+
+    public const CALL_OUTCOME_ATTENDED = 'attended';
+
+    public const CALL_OUTCOME_NO_SHOW = 'no_show';
+
+    public const CALL_OUTCOME_RESCHEDULED = 'rescheduled';
+
+    public const CALL_OUTCOME_CANCELLED = 'cancelled';
+
+    // Lifecycle of a lead in the reactivation pool.
+    public const REACTIVATION_QUEUED = 'queued';
+
+    public const REACTIVATION_CONTACTED = 'contacted';
+
+    public const REACTIVATION_REACTIVATED = 'reactivated';
+
     /** R$75.000,00 */
     public const FULL_SERVICE_THRESHOLD_CENTS = 7_500_000;
 
@@ -81,6 +99,12 @@ class Prospect extends Model
         'utm_content',
         'utm_term',
         'booked_call_at',
+        'call_outcome',
+        'call_outcome_at',
+        'reminded_at',
+        'chat_started_at',
+        'reactivation_status',
+        'last_outreach_at',
         'last_contact_at',
         'next_action_at',
         'next_action_note',
@@ -117,6 +141,10 @@ class Prospect extends Model
         'potential_revenue_cents' => 'integer',
         'score' => 'integer',
         'booked_call_at' => 'datetime',
+        'call_outcome_at' => 'datetime',
+        'reminded_at' => 'datetime',
+        'chat_started_at' => 'datetime',
+        'last_outreach_at' => 'datetime',
         'last_contact_at' => 'datetime',
         'next_action_at' => 'datetime',
         'handoff_at' => 'datetime',
@@ -190,6 +218,64 @@ class Prospect extends Model
         return $query->where('status', self::STATUS_ARCHIVED);
     }
 
+    /**
+     * Active calls scheduled for today (and the coming days).
+     */
+    public function scopeDueCalls(Builder $query, int $days = 2): Builder
+    {
+        return $query->where('status', self::STATUS_ACTIVE)
+            ->whereNotNull('booked_call_at')
+            ->whereBetween('booked_call_at', [now()->startOfDay(), now()->addDays($days)->endOfDay()])
+            ->orderBy('booked_call_at');
+    }
+
+    /**
+     * Follow-ups whose next action is due today or overdue.
+     */
+    public function scopeDueFollowUps(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_ACTIVE)
+            ->whereNotNull('next_action_at')
+            ->where('next_action_at', '<=', now()->endOfDay())
+            ->orderByDesc('score');
+    }
+
+    /**
+     * Booked calls whose time has passed with no recorded outcome.
+     */
+    public function scopeAwaitingOutcome(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_ACTIVE)
+            ->whereNotNull('booked_call_at')
+            ->where('booked_call_at', '<', now())
+            ->whereNull('call_outcome')
+            ->orderBy('booked_call_at');
+    }
+
+    /**
+     * Active deals sitting in a late stage without movement.
+     */
+    public function scopeStuck(Builder $query, int $days = 7): Builder
+    {
+        return $query->where('status', self::STATUS_ACTIVE)
+            ->whereIn('stage_key', ['qualificado', 'call_realizada', 'proposta'])
+            ->where('updated_at', '<', now()->subDays($days))
+            ->orderByDesc('score');
+    }
+
+    /**
+     * The reactivation pool: backlog/archived leads that have gone cold.
+     */
+    public function scopeCold(Builder $query, int $days = 30): Builder
+    {
+        return $query->whereIn('status', [self::STATUS_BACKLOG, self::STATUS_ARCHIVED])
+            ->where(function (Builder $q) use ($days) {
+                $q->whereNull('last_contact_at')
+                    ->orWhere('last_contact_at', '<', now()->subDays($days));
+            })
+            ->orderByDesc('score');
+    }
+
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;
@@ -203,6 +289,57 @@ class Prospect extends Model
     public function isArchived(): bool
     {
         return $this->status === self::STATUS_ARCHIVED;
+    }
+
+    public function callOutcomeLabel(): ?string
+    {
+        return match ($this->call_outcome) {
+            self::CALL_OUTCOME_ATTENDED => 'Compareceu',
+            self::CALL_OUTCOME_NO_SHOW => 'Não compareceu',
+            self::CALL_OUTCOME_RESCHEDULED => 'Reagendou',
+            self::CALL_OUTCOME_CANCELLED => 'Cancelou',
+            self::CALL_OUTCOME_SCHEDULED => 'Agendada',
+            default => null,
+        };
+    }
+
+    public function firstName(): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $this->name)) ?: [];
+        $first = trim((string) ($parts[0] ?? ''));
+
+        return $first !== '' ? $first : 'tudo bem';
+    }
+
+    /**
+     * Whether we already have a WhatsApp thread with this prospect. The
+     * outreach safety gate: never auto-send to a number with no conversation.
+     */
+    public function hasChatStarted(): bool
+    {
+        return $this->chat_started_at !== null;
+    }
+
+    public function isNoShow(): bool
+    {
+        return $this->call_outcome === self::CALL_OUTCOME_NO_SHOW;
+    }
+
+    /**
+     * A booked call whose time has passed without a recorded outcome.
+     */
+    public function needsOutcome(): bool
+    {
+        return $this->booked_call_at !== null
+            && $this->booked_call_at->isPast()
+            && $this->call_outcome === null;
+    }
+
+    public function isCold(int $days = 30): bool
+    {
+        $reference = $this->last_contact_at ?? $this->updated_at;
+
+        return $reference !== null && $reference->lt(now()->subDays($days));
     }
 
     public function statusLabel(): string

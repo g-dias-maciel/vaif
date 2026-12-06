@@ -13,7 +13,7 @@
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <a href="{{ route('sales.prospects.create') }}" class="btn">Novo prospect</a>
-            <a href="{{ route('sales.backlog') }}" class="btn btn--ghost">Ver backlog</a>
+            <a href="{{ route('sales.backlog') }}" class="btn btn--ghost">Ver reativação</a>
             <a href="{{ route('sales.dashboard') }}" class="btn btn--ghost">Cockpit</a>
         </div>
     </div>

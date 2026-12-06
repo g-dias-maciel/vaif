@@ -210,6 +210,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/prospects/{prospect}/next-action', [ProspectController::class, 'updateNextAction'])->name('prospects.next-action');
         Route::post('/prospects/{prospect}/activities', [ProspectController::class, 'storeActivity'])->name('prospects.activities.store');
         Route::post('/prospects/{prospect}/activities/{activity}/complete', [ProspectController::class, 'completeActivity'])->name('prospects.activities.complete');
+        Route::post('/prospects/{prospect}/outcome', [ProspectController::class, 'recordOutcome'])->name('prospects.outcome');
+        Route::post('/prospects/{prospect}/check-chat', [ProspectController::class, 'checkChat'])->name('prospects.check-chat');
+        Route::get('/prospects/{prospect}/draft', [ProspectController::class, 'draft'])->name('prospects.draft');
         Route::post('/prospects/{prospect}/handoff', [ProspectController::class, 'handoff'])->name('prospects.handoff');
 
         Route::get('/backlog', [BacklogController::class, 'index'])->name('backlog');

@@ -717,7 +717,7 @@
                                     <x-icon name="grid" /> <span>Pipeline</span>
                                 </a>
                                 <a href="{{ route('sales.backlog') }}" class="nav-item {{ request()->routeIs('sales.backlog') ? 'is-active' : '' }}">
-                                    <x-icon name="users" /> <span>Backlog</span>
+                                    <x-icon name="users" /> <span>Reativação</span>
                                 </a>
                                 <a href="{{ route('sales.campaigns.index') }}" class="nav-item {{ request()->routeIs('sales.campaigns.*') ? 'is-active' : '' }}">
                                     <x-icon name="promo" /> <span>Campanhas</span>

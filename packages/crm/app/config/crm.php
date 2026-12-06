@@ -330,6 +330,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Sales cockpit WhatsApp session
+    |--------------------------------------------------------------------------
+    |
+    | The WAHA session for the VAIF sales number. Used only to *check* whether
+    | a conversation already exists before any outbound contact.
+    |
+    */
+
+    'sales_whatsapp_session' => env('SALES_WHATSAPP_SESSION', 'default'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Notion pipeline sync
     |--------------------------------------------------------------------------
     |

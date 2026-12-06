@@ -135,6 +135,58 @@ class WahaService
     }
 
     /**
+     * Stored messages for one chat in a raw session (e.g. the company/sales
+     * number), used to detect whether a conversation already exists.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    public function sessionChatMessages(string $session, string $chatJid, int $limit = 20): ?array
+    {
+        if ($session === '' || $chatJid === '') {
+            return null;
+        }
+
+        try {
+            $resp = $this->client()->get(
+                '/api/'.$session.'/chats/'.rawurlencode($chatJid).'/messages',
+                ['limit' => $limit],
+            );
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        if (! $resp->successful()) {
+            return null;
+        }
+
+        $data = $resp->json();
+
+        return is_array($data) ? $data : null;
+    }
+
+    /**
+     * Whether a WhatsApp conversation already exists with the given phone on
+     * the session. `true` means safe to message; `null` means unknown (WAHA
+     * unreachable, or the session does not store history).
+     */
+    public function sessionHasConversation(string $session, string $phone): ?bool
+    {
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+
+        if ($session === '' || $digits === '') {
+            return null;
+        }
+
+        $messages = $this->sessionChatMessages($session, $digits.'@c.us', 1);
+
+        if ($messages === null) {
+            return null;
+        }
+
+        return $messages !== [];
+    }
+
+    /**
      * Current session status + webhook target, for the calibration page.
      *
      * @return array{status: string, me: ?string, url: ?string, events: array<int, string>, has_token: bool}|null

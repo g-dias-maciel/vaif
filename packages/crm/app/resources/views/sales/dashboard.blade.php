@@ -1,31 +1,44 @@
 @extends('layouts.app')
 
-@section('title', 'Vendas')
+@section('title', 'Cockpit de vendas')
 
 @section('content')
 @include('sales.partials.styles')
+
+<style>
+    .queue-section { margin-top: 26px; }
+    .queue-section .section-title { display: flex; align-items: center; gap: 10px; }
+    .queue-count { font-size: .7rem; color: var(--gold); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; }
+    .queue-actions-inner { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .queue-actions-inner form { margin: 0; }
+    .chat-flag { color: #4ade80; font-size: .74rem; }
+    .chat-missing { color: var(--muted); font-size: .74rem; }
+</style>
 
 <div class="panel">
     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:20px;">
         <div>
             <h1 style="margin:0;">Cockpit de vendas</h1>
-            <p class="meta" style="margin-top:6px;">Pipeline interno da VAIF — prospects, não leads de tatuagem.</p>
+            <p class="meta" style="margin-top:6px;">Sua fila de ação do dia — calls, no-shows, follow-ups, deals parados e reativação.</p>
         </div>
-        <a href="{{ route('sales.pipeline') }}" class="btn">Abrir pipeline</a>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="{{ route('sales.pipeline') }}" class="btn">Abrir pipeline</a>
+            <a href="{{ route('sales.backlog') }}" class="btn btn--ghost">Reativação</a>
+        </div>
     </div>
 
     <div class="stat-grid">
         <div class="stat-card">
-            <div class="stat-value">{{ $active }}</div>
-            <div class="stat-label">Prospects ativos</div>
+            <div class="stat-value">{{ $callsToday }}</div>
+            <div class="stat-label">Calls hoje/amanhã</div>
         </div>
         <div class="stat-card">
-            <div class="stat-value">{{ $backlog }}</div>
-            <div class="stat-label">No backlog</div>
+            <div class="stat-value">{{ $noShows }}</div>
+            <div class="stat-label">No-shows</div>
         </div>
         <div class="stat-card">
-            <div class="stat-value">{{ $bookedBacklog }}</div>
-            <div class="stat-label">Backlog com call agendada</div>
+            <div class="stat-value">{{ $proposals }}</div>
+            <div class="stat-label">Em proposta</div>
         </div>
         <div class="stat-card">
             <div class="stat-value">R$ {{ number_format($mrrCents / 100, 0, ',', '.') }}</div>
@@ -33,86 +46,64 @@
         </div>
     </div>
 
-    <h2 class="section-title">Pipeline por estágio</h2>
-    <div class="stat-grid">
-        @foreach ($stages as $stage)
-            <div class="stat-card">
-                <div class="stat-value">{{ $stage->prospects_count }}</div>
-                <div class="stat-label">{{ $stage->label_pt }}</div>
-            </div>
-        @endforeach
-    </div>
+    @foreach ($queues as $queue)
+        <div class="queue-section">
+            <h2 class="section-title">
+                {{ $queue['title'] }}
+                <span class="queue-count">{{ $queue['items']->count() }}</span>
+            </h2>
+            <p class="meta" style="margin:-4px 0 10px;">{{ $queue['hint'] }}</p>
 
-    <h2 class="section-title">Ativos por banda</h2>
-    <div class="stat-grid">
-        @foreach (\App\Models\Prospect::bandLabels() as $key => $label)
-            <div class="stat-card">
-                <div class="stat-value">{{ $bands[$key] ?? 0 }}</div>
-                <div class="stat-label">{{ $label }}</div>
-            </div>
-        @endforeach
-    </div>
-
-    <h2 class="section-title">Atualizados recentemente</h2>
-
-    @if ($recent->isEmpty())
-        <p class="sales-empty">Nenhum prospect ativo ainda. Importe o backlog ou cadastre o primeiro prospect.</p>
-    @else
-        <table class="sales-table">
-            <thead>
-                <tr>
-                    <th>Prospect</th>
-                    <th>Banda</th>
-                    <th>Receita</th>
-                    <th>Estágio</th>
-                    <th>Dono</th>
-                    <th>Próxima ação</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($recent as $prospect)
-                    <tr>
-                        <td>
-                            <a href="{{ route('sales.prospects.show', $prospect) }}"><strong>{{ $prospect->name }}</strong></a>
-                            @if ($prospect->instagram)
-                                <div class="sales-sub">&#64;{{ $prospect->instagram }}</div>
-                            @endif
-                        </td>
-                        <td>@include('sales.partials.band', ['prospect' => $prospect])</td>
-                        <td>{{ $prospect->revenueLabel() }}</td>
-                        <td>{{ $prospect->stage?->label_pt ?? '—' }}</td>
-                        <td>{{ $prospect->owner?->name ?? '—' }}</td>
-                        <td>{{ $prospect->next_action_at?->format('d/m H:i') ?? '—' }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    @endif
-
-    @if ($campaigns->isNotEmpty())
-        <h2 class="section-title">Campanhas recentes</h2>
-        <table class="sales-table">
-            <thead>
-                <tr>
-                    <th>Campanha</th>
-                    <th>Canal</th>
-                    <th>Status</th>
-                    <th>Gasto</th>
-                    <th>Prospects</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($campaigns as $campaign)
-                    <tr>
-                        <td><strong>{{ $campaign->name }}</strong></td>
-                        <td>{{ $campaign->channel }}</td>
-                        <td>{{ $campaign->status }}</td>
-                        <td>R$ {{ number_format($campaign->spend_cents / 100, 0, ',', '.') }}</td>
-                        <td>{{ $campaign->prospects_count }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    @endif
+            @if ($queue['items']->isEmpty())
+                <p class="sales-empty">Nada nesta fila.</p>
+            @else
+                <table class="sales-table">
+                    <thead>
+                        <tr>
+                            <th>Prospect</th>
+                            <th>Banda</th>
+                            <th>Score</th>
+                            <th>Receita</th>
+                            <th>Quando</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($queue['items'] as $prospect)
+                            @php
+                                $when = match ($queue['key']) {
+                                    'today', 'awaiting' => $prospect->booked_call_at?->format('d/m H:i'),
+                                    'followups' => $prospect->next_action_at?->format('d/m H:i'),
+                                    'stuck' => $prospect->stage?->label_pt,
+                                    default => $prospect->last_contact_at?->format('d/m/Y') ?? 'sem contato',
+                                };
+                            @endphp
+                            <tr>
+                                <td>
+                                    <a href="{{ route('sales.prospects.show', $prospect) }}"><strong>{{ $prospect->name }}</strong></a>
+                                    <div class="sales-sub">
+                                        {{ $prospect->displayPhone() }}
+                                        @if ($prospect->instagram) · &#64;{{ $prospect->instagram }} @endif
+                                    </div>
+                                </td>
+                                <td>@include('sales.partials.band', ['prospect' => $prospect])</td>
+                                <td>{{ $prospect->score }}</td>
+                                <td>{{ $prospect->revenueLabel() }}</td>
+                                <td>
+                                    {{ $when ?? '—' }}
+                                    @if ($queue['key'] === 'awaiting')
+                                        <div class="sales-sub">sem resultado</div>
+                                    @endif
+                                </td>
+                                <td>
+                                    @include('sales.partials.queue-actions', ['prospect' => $prospect, 'action' => $queue['action']])
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </div>
+    @endforeach
 </div>
 @endsection

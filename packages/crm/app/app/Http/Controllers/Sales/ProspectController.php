@@ -14,6 +14,8 @@ use App\Models\ProspectActivity;
 use App\Models\ProspectStage;
 use App\Models\User;
 use App\Services\Sales\ProspectHandoffService;
+use App\Services\Sales\OutreachDrafter;
+use App\Services\WahaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -296,6 +298,114 @@ class ProspectController extends Controller
         }
 
         return back()->with('status', 'Atividade registrada.');
+    }
+
+    /**
+     * Record what happened to a booked call (attended / no-show / etc.).
+     */
+    public function recordOutcome(Request $request, Prospect $prospect): RedirectResponse
+    {
+        Gate::authorize('update', $prospect);
+        $this->ensureCanWork($request, $prospect);
+
+        $data = $request->validate([
+            'outcome' => ['required', 'in:attended,no_show,rescheduled,cancelled'],
+        ]);
+
+        $outcome = $data['outcome'];
+        $attributes = [
+            'call_outcome' => $outcome,
+            'call_outcome_at' => now(),
+        ];
+
+        $title = match ($outcome) {
+            Prospect::CALL_OUTCOME_ATTENDED => 'Call realizada',
+            Prospect::CALL_OUTCOME_NO_SHOW => 'Não compareceu — enviado para reativação',
+            Prospect::CALL_OUTCOME_RESCHEDULED => 'Call reagendada',
+            default => 'Call cancelada',
+        };
+
+        if ($outcome === Prospect::CALL_OUTCOME_ATTENDED) {
+            $attributes['stage_key'] = 'call_realizada';
+            $attributes['last_contact_at'] = now();
+            $attributes['next_action_at'] = now()->addDay();
+        } elseif ($outcome === Prospect::CALL_OUTCOME_NO_SHOW) {
+            $attributes['status'] = Prospect::STATUS_BACKLOG;
+            $attributes['reactivation_status'] = Prospect::REACTIVATION_QUEUED;
+            $attributes['next_action_at'] = now()->addDays(2);
+        } elseif ($outcome === Prospect::CALL_OUTCOME_RESCHEDULED) {
+            $attributes['next_action_at'] = now()->addDays(2);
+        } else {
+            $attributes['next_action_at'] = now()->addDays(3);
+        }
+
+        $prospect->update($attributes);
+
+        $prospect->activities()->create([
+            'user_id' => $request->user()->id,
+            'type' => ProspectActivity::TYPE_STAGE_CHANGE,
+            'title' => $title,
+            'metadata' => ['outcome' => $outcome],
+            'completed_at' => now(),
+        ]);
+
+        return back()->with('status', 'Resultado registrado: '.($prospect->fresh()->callOutcomeLabel() ?? 'ok').'.');
+    }
+
+    /**
+     * Check WAHA's default (sales) session for an existing conversation, so we
+     * only ever message numbers we already talked to. Never auto-sends.
+     */
+    public function checkChat(Request $request, Prospect $prospect, WahaService $waha): RedirectResponse
+    {
+        Gate::authorize('update', $prospect);
+        $this->ensureCanWork($request, $prospect);
+
+        $session = (string) config('crm.sales_whatsapp_session', 'default');
+        $result = $waha->sessionHasConversation($session, (string) $prospect->whatsapp_e164);
+
+        if ($result === true) {
+            if ($prospect->chat_started_at === null) {
+                $prospect->update(['chat_started_at' => now()]);
+            }
+
+            return back()->with('status', 'Conversa encontrada no WhatsApp — contato liberado.');
+        }
+
+        if ($result === false) {
+            return back()->with('status', 'Nenhuma conversa encontrada. Abra o contato manualmente para não arriscar bloqueio.');
+        }
+
+        return back()->with('status', 'Não consegui verificar agora. Marque manualmente se já conversou com este lead.');
+    }
+
+    /**
+     * Suggest-only outreach draft. Renders a copy-paste message; it is never
+     * sent from here.
+     */
+    public function draft(Request $request, Prospect $prospect, OutreachDrafter $drafter): View
+    {
+        Gate::authorize('view', $prospect);
+
+        $kind = (string) $request->query('kind', OutreachDrafter::REACTIVATION);
+        $allowed = [
+            OutreachDrafter::REMINDER,
+            OutreachDrafter::NO_SHOW,
+            OutreachDrafter::RESCHEDULE,
+            OutreachDrafter::REACTIVATION,
+            OutreachDrafter::SECOND_CALL,
+        ];
+
+        if (! in_array($kind, $allowed, true)) {
+            $kind = OutreachDrafter::REACTIVATION;
+        }
+
+        return view('sales.draft', [
+            'prospect' => $prospect,
+            'kind' => $kind,
+            'message' => $drafter->suggest($prospect, $kind),
+            'chatStarted' => $prospect->hasChatStarted(),
+        ]);
     }
 
     public function handoff(
