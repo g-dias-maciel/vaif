@@ -99,8 +99,7 @@
         Remove o artista, o login, todos os leads, projetos, agendamentos e conversas.
         Esta ação não pode ser desfeita.
     </p>
-    <form method="post" action="{{ route('artists.destroy', $artist) }}" style="margin-top: 12px;"
-        onsubmit="return confirm('Excluir este artista e TODOS os leads, projetos, agendamentos e conversas? Esta ação não pode ser desfeita.');">
+    <form method="post" action="{{ route('artists.destroy', $artist) }}" style="margin-top: 12px;" data-confirm="Excluir este artista e TODOS os leads, projetos, agendamentos e conversas? Esta ação não pode ser desfeita." data-confirm-danger="1">
         @csrf
         @method('DELETE')
         <button type="submit" class="btn btn--danger">Excluir artista</button>

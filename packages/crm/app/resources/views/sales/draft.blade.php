@@ -56,8 +56,7 @@
             </button>
 
             @if ($chatStarted)
-                <button type="submit" class="btn btn--small"
-                        onclick="return confirm('Enviar esta mensagem agora pelo WhatsApp?')">
+                <button type="submit" class="btn btn--small" data-confirm="Enviar esta mensagem agora pelo WhatsApp?">
                     <x-icon name="send" /> Enviar pelo WhatsApp
                 </button>
             @else

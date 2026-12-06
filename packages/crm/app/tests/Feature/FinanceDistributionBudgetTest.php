@@ -146,7 +146,11 @@ class FinanceDistributionBudgetTest extends TestCase
             ->assertOk()
             ->assertSee('Guardar na empresa')
             ->assertSee('Reserva da empresa')
-            ->assertSee('Distribuir pela participação');
+            ->assertSee('Distribuir pela participação')
+            ->assertSee('data-confirm="Distribuir o lucro restante', false)
+            ->assertSee('id="confirm-lightbox"', false)
+            ->assertSee('vaifConfirm', false)
+            ->assertDontSee('return confirm(', false);
     }
 
     private function receive(int $cents): void

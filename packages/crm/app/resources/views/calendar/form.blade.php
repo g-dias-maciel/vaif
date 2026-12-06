@@ -108,7 +108,7 @@
 
     @if ($editing)
         <hr style="border-color: var(--border); margin: 24px 0 16px;">
-        <form method="post" action="{{ route('calendar.events.destroy', $event) }}" onsubmit="return confirm('Remover este compromisso?');">
+        <form method="post" action="{{ route('calendar.events.destroy', $event) }}" data-confirm="Remover este compromisso?" data-confirm-danger="1">
             @csrf
             @method('delete')
             <button type="submit" class="btn btn--danger">Excluir compromisso</button>

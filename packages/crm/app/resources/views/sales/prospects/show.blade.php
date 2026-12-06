@@ -33,7 +33,7 @@
                 @endif
                 @can('delete', $prospect)
                     @if (! $prospect->isClient())
-                        <form method="post" action="{{ route('sales.prospects.destroy', $prospect) }}" onsubmit="return confirm('Excluir este lead? Esta ação não pode ser desfeita. Clientes e registros financeiros não são excluídos.');">
+                        <form method="post" action="{{ route('sales.prospects.destroy', $prospect) }}" data-confirm="Excluir este lead? Esta ação não pode ser desfeita. Clientes e registros financeiros não são excluídos." data-confirm-danger="1">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="menu__item is-danger"><x-icon name="trash" /> Excluir</button>

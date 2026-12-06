@@ -34,13 +34,13 @@
                     @if ($b->project && ! in_array($b->project->stage_key, ['fechado', 'perdido'], true))
                         <form method="post" action="{{ route('projects.complete', $b->project) }}" class="inline">
                             @csrf
-                            <button type="submit" class="btn btn--small" onclick="return confirm('Confirmar que a tattoo foi feita? O cliente será marcado como recorrente.');">Tattoo feita</button>
+                            <button type="submit" class="btn btn--small" data-confirm="Confirmar que a tattoo foi feita? O cliente será marcado como recorrente.">Tattoo feita</button>
                         </form>
                     @endif
                     <a href="{{ route('bookings.reschedule', $b) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Remarcar" aria-label="Remarcar"><x-icon name="calendar" /></a>
                     <form method="post" action="{{ route('bookings.cancel', $b) }}" class="inline">
                         @csrf
-                        <button type="submit" class="btn btn--small btn--icon" onclick="return confirm('Cancelar este agendamento?');" title="Cancelar" aria-label="Cancelar"><x-icon name="x" /></button>
+                        <button type="submit" class="btn btn--small btn--icon" data-confirm="Cancelar este agendamento?" data-confirm-danger="1" title="Cancelar" aria-label="Cancelar"><x-icon name="x" /></button>
                     </form>
                 </div>
             @endunless

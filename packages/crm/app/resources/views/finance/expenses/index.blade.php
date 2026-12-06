@@ -18,7 +18,7 @@
         </div>
         <div class="fin-actions">
             <a href="{{ route('finance.expenses.create', ['month' => $month->format('Y-m'), 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Nova despesa" aria-label="Nova despesa"><x-icon name="plus" /></a>
-            <form method="post" action="{{ route('finance.expenses.generate-recurring') }}" onsubmit="return confirm('Gerar as despesas recorrentes até o próximo mês?');">
+            <form method="post" action="{{ route('finance.expenses.generate-recurring') }}" data-confirm="Gerar as despesas recorrentes até o próximo mês?">
                 @csrf
                 <button type="submit" class="btn btn--ghost btn--small">Gerar recorrentes</button>
             </form>
@@ -120,7 +120,7 @@
                                 @endif
                                 <a class="menu__item" href="{{ route('finance.expenses.edit', ['expense' => $expense, 'return_to' => url()->full()]) }}"><x-icon name="edit" /> Editar</a>
                                 @if ($expense->status === \App\Enums\ExpenseStatus::Pending)
-                                    <form method="post" action="{{ route('finance.expenses.cancel', $expense) }}" onsubmit="return confirm('Cancelar esta despesa?');">
+                                    <form method="post" action="{{ route('finance.expenses.cancel', $expense) }}" data-confirm="Cancelar esta despesa?" data-confirm-danger="1">
                                         @csrf
                                         <button type="submit" class="menu__item is-danger"><x-icon name="x" /> Cancelar</button>
                                     </form>

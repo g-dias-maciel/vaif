@@ -31,8 +31,7 @@
         @else
             <form method="post" action="{{ route('leads.agent.toggle', $lead) }}" class="inline">
                 @csrf
-                <button type="submit" class="btn btn--ghost btn--small"
-                        onclick="return confirm('Silenciar a Beatriz para este cliente? Ela deixará de responder automaticamente.');">
+                <button type="submit" class="btn btn--ghost btn--small" data-confirm="Silenciar a Beatriz para este cliente? Ela deixará de responder automaticamente." data-confirm-danger="1">
                     Silenciar agente
                 </button>
             </form>
@@ -239,22 +238,22 @@
                     @if ($project->stage_key !== 'agendado')
                         <form method="post" action="{{ route('projects.schedule', $project) }}" class="inline">
                             @csrf
-                            <button type="submit" class="btn btn--small" onclick="return confirm('Marcar este lead como agendado?');">Marcar como agendado</button>
+                            <button type="submit" class="btn btn--small" data-confirm="Marcar este lead como agendado?">Marcar como agendado</button>
                         </form>
                     @endif
                     <form method="post" action="{{ route('projects.complete', $project) }}" class="inline">
                         @csrf
-                        <button type="submit" class="btn btn--small" onclick="return confirm('Confirmar que a tattoo foi feita? O cliente será marcado como recorrente.');">Marcar como finalizado</button>
+                        <button type="submit" class="btn btn--small" data-confirm="Confirmar que a tattoo foi feita? O cliente será marcado como recorrente.">Marcar como finalizado</button>
                     </form>
                 @elseif ($project->calendar->where('kind', 'booking')->where('active', true)->isNotEmpty())
                     <form method="post" action="{{ route('projects.complete', $project) }}" class="inline">
                         @csrf
-                        <button type="submit" class="btn btn--small" onclick="return confirm('Confirmar que a tattoo foi feita? O cliente será marcado como recorrente.');">Tattoo concluída</button>
+                        <button type="submit" class="btn btn--small" data-confirm="Confirmar que a tattoo foi feita? O cliente será marcado como recorrente.">Tattoo concluída</button>
                     </form>
                 @endif
                 <form method="post" action="{{ route('projects.mark-lost', $project) }}" class="inline">
                     @csrf
-                    <button type="submit" class="btn btn--danger" onclick="return confirm('Marcar este projeto como perdido?');">Marcar perdido</button>
+                    <button type="submit" class="btn btn--danger" data-confirm="Marcar este projeto como perdido?" data-confirm-danger="1">Marcar perdido</button>
                 </form>
             </div>
         @endif

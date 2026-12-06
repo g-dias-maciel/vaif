@@ -141,14 +141,14 @@
                                             <form method="post" action="{{ route('finance.invoices.approve', $entry['invoice']) }}">
                                                 @csrf
                                                 <input type="hidden" name="return_to" value="{{ url()->full() }}">
-                                                <button type="submit" class="menu__item" onclick="return confirm('Aprovar e enviar esta fatura pelo WhatsApp?');"><x-icon name="send" /> Aprovar e enviar</button>
+                                                <button type="submit" class="menu__item" data-confirm="Aprovar e enviar esta fatura pelo WhatsApp?"><x-icon name="send" /> Aprovar e enviar</button>
                                             </form>
                                             <a class="menu__item" href="{{ route('finance.invoices.edit', ['invoice' => $entry['invoice'], 'return_to' => url()->full()]) }}"><x-icon name="edit" /> Editar</a>
                                         @elseif ($entry['can_remind'])
                                             <form method="post" action="{{ route('finance.invoices.remind', $entry['invoice']) }}">
                                                 @csrf
                                                 <input type="hidden" name="return_to" value="{{ url()->full() }}">
-                                                <button type="submit" class="menu__item" onclick="return confirm('Enviar cobrança de atraso?');"><x-icon name="bell" /> Cobrar atraso</button>
+                                                <button type="submit" class="menu__item" data-confirm="Enviar cobrança de atraso?"><x-icon name="bell" /> Cobrar atraso</button>
                                             </form>
                                         @endif
                                         <a class="menu__item" href="{{ route('finance.invoices.show', ['invoice' => $entry['invoice'], 'return_to' => url()->full()]) }}"><x-icon name="eye" /> Abrir</a>
@@ -242,7 +242,7 @@
                                     @endif
                                     <a class="menu__item" href="{{ route('finance.expenses.edit', ['expense' => $expense, 'return_to' => url()->full()]) }}"><x-icon name="edit" /> Editar</a>
                                     @if ($expense->status === \App\Enums\ExpenseStatus::Pending)
-                                        <form method="post" action="{{ route('finance.expenses.cancel', $expense) }}" onsubmit="return confirm('Cancelar esta despesa?');">
+                                        <form method="post" action="{{ route('finance.expenses.cancel', $expense) }}" data-confirm="Cancelar esta despesa?" data-confirm-danger="1">
                                             @csrf
                                             <button type="submit" class="menu__item is-danger"><x-icon name="x" /> Cancelar</button>
                                         </form>
@@ -376,8 +376,7 @@
                 @endforeach
 
                 <div class="fin-actions">
-                    <button type="submit" name="action" value="auto" class="btn btn--ghost"
-                            onclick="return confirm('Distribuir o lucro restante pela participação de cada sócio?')">
+                    <button type="submit" name="action" value="auto" class="btn btn--ghost" data-confirm="Distribuir o lucro restante pela participação de cada sócio?">
                         <x-icon name="rotate" /> Distribuir pela participação
                     </button>
                     <button type="submit" name="action" value="manual" class="btn">Salvar distribuição</button>

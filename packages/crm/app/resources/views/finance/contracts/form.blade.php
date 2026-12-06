@@ -41,14 +41,14 @@
                 <a href="{{ route('sales.prospects.show', $prospect) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Prospect" aria-label="Prospect"><x-icon name="external" /></a>
             @endif
             @if ($editing && $contract->isPix() && $contract->status === \App\Enums\ContractStatus::Active)
-                <form method="post" action="{{ route('finance.contracts.generate-invoice', $contract) }}" onsubmit="return confirm('Gerar a próxima cobrança agora?');">
+                <form method="post" action="{{ route('finance.contracts.generate-invoice', $contract) }}" data-confirm="Gerar a próxima cobrança agora?">
                     @csrf
                     <input type="hidden" name="return_to" value="{{ url()->full() }}">
                     <button type="submit" class="btn btn--small">Gerar cobrança</button>
                 </form>
             @endif
             @if ($editing && $contract->status === \App\Enums\ContractStatus::Active)
-                <form method="post" action="{{ route('finance.contracts.finish', $contract) }}" onsubmit="return confirm('Encerrar este contrato? O cliente vai para Antigos clientes se não houver outro contrato ativo.');">
+                <form method="post" action="{{ route('finance.contracts.finish', $contract) }}" data-confirm="Encerrar este contrato? O cliente vai para Antigos clientes se não houver outro contrato ativo." data-confirm-danger="1">
                     @csrf
                     <input type="hidden" name="return_to" value="{{ url()->full() }}">
                     <input type="hidden" name="outcome" value="ended">

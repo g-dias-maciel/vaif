@@ -218,8 +218,7 @@
                         <input type="hidden" name="decision" value="allow">
                         <button type="submit" class="btn btn--small">Responder</button>
                     </form>
-                    <form method="post" action="{{ route('leads.contact-gate', $gateLead) }}" class="inline"
-                        onsubmit="return confirm('Bloquear este contato? A Beatriz não responderá mais.');">
+                    <form method="post" action="{{ route('leads.contact-gate', $gateLead) }}" class="inline" data-confirm="Bloquear este contato? A Beatriz não responderá mais." data-confirm-danger="1">
                         @csrf
                         <input type="hidden" name="decision" value="block">
                         <button type="submit" class="btn btn--ghost btn--small">Não responder</button>

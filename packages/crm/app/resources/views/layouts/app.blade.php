@@ -231,6 +231,10 @@
             background: rgba(74, 222, 128, 0.12); color: #4ade80;
             font-size: 1.3rem; margin-bottom: 14px;
         }
+        .lightbox-icon--warn { background: rgba(212, 176, 76, 0.14); color: var(--gold); }
+        .lightbox-icon--danger { background: rgba(212, 76, 76, 0.14); color: var(--danger); }
+        .btn--danger-solid { background: var(--danger); color: #0A0A0A; }
+        .btn--danger-solid:hover { background: #e05c5c; opacity: 1; }
 
         /* Clients tab */
         .clients-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -920,6 +924,19 @@
 
     <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
+    <div class="lightbox" id="confirm-lightbox" hidden>
+        <div class="lightbox-card" role="dialog" aria-modal="true"
+             aria-labelledby="confirm-lightbox-title" aria-describedby="confirm-lightbox-message">
+            <div class="lightbox-icon lightbox-icon--warn" id="confirm-lightbox-icon" aria-hidden="true">!</div>
+            <h2 id="confirm-lightbox-title">Confirmar ação</h2>
+            <p id="confirm-lightbox-message"></p>
+            <div class="lightbox-actions">
+                <button type="button" class="btn btn--ghost btn--small" data-confirm-cancel>Cancelar</button>
+                <button type="button" class="btn btn--small" data-confirm-ok>Confirmar</button>
+            </div>
+        </div>
+    </div>
+
     @if (session('lightbox'))
         <div class="lightbox" id="status-lightbox" role="dialog" aria-modal="true" aria-labelledby="status-lightbox-title">
             <div class="lightbox-card">
@@ -1039,6 +1056,127 @@
         @if (session('error'))
             window.vaifToast(@json(session('error')), 'error');
         @endif
+    </script>
+
+    <script>
+        (function () {
+            var modal = document.getElementById('confirm-lightbox');
+            if (!modal) return;
+
+            var titleEl = document.getElementById('confirm-lightbox-title');
+            var messageEl = document.getElementById('confirm-lightbox-message');
+            var iconEl = document.getElementById('confirm-lightbox-icon');
+            var okBtn = modal.querySelector('[data-confirm-ok]');
+            var cancelBtn = modal.querySelector('[data-confirm-cancel]');
+            var pending = null;
+            var lastFocused = null;
+
+            function close() {
+                modal.hidden = true;
+                pending = null;
+                if (lastFocused && typeof lastFocused.focus === 'function') {
+                    lastFocused.focus();
+                }
+                lastFocused = null;
+            }
+
+            function open(message, onConfirm, options) {
+                options = options || {};
+                var danger = options.danger === true;
+
+                titleEl.textContent = options.title || (danger ? 'Confirmar exclusão' : 'Confirmar ação');
+                messageEl.textContent = message;
+                okBtn.textContent = options.confirmLabel || (danger ? 'Confirmar' : 'Continuar');
+                okBtn.classList.toggle('btn--danger-solid', danger);
+                iconEl.className = 'lightbox-icon ' + (danger ? 'lightbox-icon--danger' : 'lightbox-icon--warn');
+                iconEl.textContent = danger ? '!' : '?';
+
+                pending = onConfirm;
+                lastFocused = document.activeElement;
+                modal.hidden = false;
+                (danger ? cancelBtn : okBtn).focus();
+            }
+
+            window.vaifConfirm = open;
+
+            okBtn.addEventListener('click', function () {
+                var callback = pending;
+                close();
+                if (callback) callback();
+            });
+
+            cancelBtn.addEventListener('click', close);
+            modal.addEventListener('click', function (event) {
+                if (event.target === modal) close();
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (!modal.hidden && event.key === 'Escape') {
+                    event.preventDefault();
+                    close();
+                }
+            });
+
+            // data-confirm on a <form>.
+            document.addEventListener('submit', function (event) {
+                var form = event.target;
+
+                if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+
+                if (form.dataset.confirmed === '1') {
+                    delete form.dataset.confirmed;
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+
+                var submitter = event.submitter || null;
+
+                open(form.dataset.confirm, function () {
+                    form.dataset.confirmed = '1';
+                    if (typeof form.requestSubmit === 'function') {
+                        submitter ? form.requestSubmit(submitter) : form.requestSubmit();
+                    } else {
+                        form.submit();
+                    }
+                }, { danger: form.dataset.confirmDanger === '1' });
+            }, true);
+
+            // data-confirm on a link or submit button.
+            document.addEventListener('click', function (event) {
+                var el = event.target.closest('[data-confirm]');
+
+                if (!el || el.tagName === 'FORM') return;
+
+                // A form-level confirmation wins for its own submit button.
+                if (el.form && el.form.dataset.confirm) return;
+
+                if (el.dataset.confirmed === '1') {
+                    delete el.dataset.confirmed;
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+
+                open(el.dataset.confirm, function () {
+                    if (el.tagName === 'A') {
+                        el.dataset.confirmed = '1';
+                        el.click();
+                        return;
+                    }
+
+                    if (el.form && typeof el.form.requestSubmit === 'function') {
+                        el.form.requestSubmit(el);
+                        return;
+                    }
+
+                    el.dataset.confirmed = '1';
+                    el.click();
+                }, { danger: el.dataset.confirmDanger === '1' });
+            }, true);
+        })();
     </script>
 
     @stack('scripts')

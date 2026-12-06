@@ -211,7 +211,7 @@
         @if ($post->status === 'generating' && $post->body_md)
             <form method="post" action="{{ route('content.reset', $post) }}">
                 @csrf
-                <button class="btn btn--ghost" type="submit" onclick="return confirm('Destravar este artigo? Use apenas se a geração travou.')">Destravar para revisão</button>
+                <button class="btn btn--ghost" type="submit" data-confirm="Destravar este artigo? Use apenas se a geração travou." data-confirm-danger="1">Destravar para revisão</button>
             </form>
         @endif
 
@@ -229,7 +229,7 @@
         @if (! in_array($post->status, ['published', 'publishing', 'generating'], true))
             <form method="post" action="{{ route('content.reject', $post) }}">
                 @csrf
-                <button class="btn btn--ghost" type="submit" onclick="return confirm('Rejeitar este artigo?')">Rejeitar</button>
+                <button class="btn btn--ghost" type="submit" data-confirm="Rejeitar este artigo?" data-confirm-danger="1">Rejeitar</button>
             </form>
         @endif
     </div>

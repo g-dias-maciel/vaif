@@ -69,7 +69,7 @@
                 @endif
                 <a class="menu__item" href="{{ route('promotions.create', ['from' => $promo->id]) }}"><x-icon name="copy" /> Atribuir a outro artista</a>
                 @if (in_array($promo->status, ['active', 'paused'], true))
-                    <form method="post" action="{{ route('promotions.end', $promo) }}" onsubmit="return confirm('Encerrar esta promoção? Cotações abertas serão anuladas.');">
+                    <form method="post" action="{{ route('promotions.end', $promo) }}" data-confirm="Encerrar esta promoção? Cotações abertas serão anuladas." data-confirm-danger="1">
                         @csrf
                         <button type="submit" class="menu__item is-danger"><x-icon name="x" /> Encerrar</button>
                     </form>

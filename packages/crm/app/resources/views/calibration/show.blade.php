@@ -167,8 +167,7 @@
                 <form method="post" action="{{ route('calibration.webhook', $artist) }}" class="inline">
                     @csrf
                     <input type="hidden" name="target" value="crm">
-                    <button type="submit" class="btn"
-                        onclick="return confirm('Apontar esta sessão para o CRM? Em draft nada é enviado; em auto a Beatriz envia ao lead. Continuar?');">
+                    <button type="submit" class="btn" data-confirm="Apontar esta sessão para o CRM? Em draft nada é enviado; em auto a Beatriz envia ao lead. Continuar?">
                         Apontar para o CRM
                     </button>
                 </form>
@@ -177,8 +176,7 @@
                 <form method="post" action="{{ route('calibration.webhook', $artist) }}" class="inline">
                     @csrf
                     <input type="hidden" name="target" value="n8n">
-                    <button type="submit" class="btn btn--ghost"
-                        onclick="return confirm('Voltar esta sessão para o n8n? O agente do CRM deixa de receber estas mensagens. Continuar?');">
+                    <button type="submit" class="btn btn--ghost" data-confirm="Voltar esta sessão para o n8n? O agente do CRM deixa de receber estas mensagens. Continuar?">
                         Voltar para o n8n
                     </button>
                 </form>
@@ -324,8 +322,7 @@
             @if (! empty($group['lead']) && ($group['missing'] ?? 0) > 0)
                 <form method="post" action="{{ route('calibration.mock', [$artist, $group['lead']]) }}" style="margin-bottom:10px;">
                     @csrf
-                    <button type="submit" class="btn btn--small"
-                        onclick="return confirm('Gerar respostas simuladas da Beatriz para as mensagens sem sugestão? Nada será enviado ao lead.');">
+                    <button type="submit" class="btn btn--small" data-confirm="Gerar respostas simuladas da Beatriz para as mensagens sem sugestão? Nada será enviado ao lead.">
                         Gerar {{ min(10, $group['missing']) }} resposta(s) da Beatriz
                         @if ($group['missing'] > 10)
                             (de {{ $group['missing'] }})

@@ -51,7 +51,7 @@
             @endif
 
             @if ($activeContract && $activeContract->status === \App\Enums\ContractStatus::Active)
-                <form method="post" action="{{ route('finance.contracts.finish', $activeContract) }}" onsubmit="return confirm('Encerrar este contrato? O cliente vai para Antigos clientes se não houver outro contrato ativo.');">
+                <form method="post" action="{{ route('finance.contracts.finish', $activeContract) }}" data-confirm="Encerrar este contrato? O cliente vai para Antigos clientes se não houver outro contrato ativo." data-confirm-danger="1">
                     @csrf
                     <input type="hidden" name="return_to" value="{{ url()->full() }}">
                     <input type="hidden" name="outcome" value="ended">
@@ -170,7 +170,7 @@
             <form method="post" action="{{ route('finance.clients.remind', $prospect) }}">
                 @csrf
                 <input type="hidden" name="return_to" value="{{ url()->full() }}">
-                <button type="submit" class="btn btn--ghost btn--small" onclick="return confirm('Enviar cobrança de atraso para este cliente?');">Cobrar atraso</button>
+                <button type="submit" class="btn btn--ghost btn--small" data-confirm="Enviar cobrança de atraso para este cliente?">Cobrar atraso</button>
             </form>
         </div>
     @endif

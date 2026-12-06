@@ -28,7 +28,7 @@
     @if ($overdue->isNotEmpty())
         <div class="flash" style="background:#2a0a0a;border-color:var(--danger);color:#fecaca;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
             <span><strong>{{ $overdue->count() }}</strong> fatura(s) atrasada(s) — <x-money :cents="$overdue->sum(fn ($invoice) => $invoice->balanceCents())" />.</span>
-            <form method="post" action="{{ route('finance.invoices.remind-overdue') }}" onsubmit="return confirm('Enviar cobrança de atraso para todas as faturas vencidas?');">
+            <form method="post" action="{{ route('finance.invoices.remind-overdue') }}" data-confirm="Enviar cobrança de atraso para todas as faturas vencidas?">
                 @csrf
                 <button type="submit" class="btn btn--ghost btn--small">Cobrar todos</button>
             </form>

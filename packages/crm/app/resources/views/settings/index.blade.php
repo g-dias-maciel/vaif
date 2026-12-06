@@ -55,8 +55,7 @@
             </form>
             <form method="post" action="{{ route('settings.waha.relink') }}" class="inline">
                 @csrf
-                <button type="submit" class="btn btn--ghost"
-                    onclick="return confirm('Isto desvincula o WhatsApp e pede um novo QR code. Use para ativar a leitura de contatos. Continuar?');">
+                <button type="submit" class="btn btn--ghost" data-confirm="Isto desvincula o WhatsApp e pede um novo QR code. Use para ativar a leitura de contatos. Continuar?">
                     Revincular (ativar contatos)
                 </button>
             </form>
@@ -377,8 +376,7 @@
             </form>
             <form method="post" action="{{ route('settings.google.disconnect') }}" class="inline">
                 @csrf
-                <button type="submit" class="btn btn--ghost btn--small"
-                    onclick="return confirm('Desconectar a Google Agenda? Os eventos já criados permanecem na agenda.');">
+                <button type="submit" class="btn btn--ghost btn--small" data-confirm="Desconectar a Google Agenda? Os eventos já criados permanecem na agenda." data-confirm-danger="1">
                     Desconectar
                 </button>
             </form>

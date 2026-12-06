@@ -69,7 +69,7 @@
             <form method="post" action="{{ route('finance.invoices.approve', $invoice) }}">
                 @csrf
                 <input type="hidden" name="return_to" value="{{ request('return_to') }}">
-                <button type="submit" class="btn btn--small" onclick="return confirm('Aprovar e enviar esta fatura pelo WhatsApp?');">Aprovar e enviar</button>
+                <button type="submit" class="btn btn--small" data-confirm="Aprovar e enviar esta fatura pelo WhatsApp?">Aprovar e enviar</button>
             </form>
         </div>
     @elseif ($invoice->delivery_status === \App\Enums\InvoiceDeliveryStatus::Failed)
@@ -89,7 +89,7 @@
             <form method="post" action="{{ route('finance.invoices.remind', $invoice) }}">
                 @csrf
                 <input type="hidden" name="return_to" value="{{ request('return_to') }}">
-                <button type="submit" class="btn btn--ghost btn--small" onclick="return confirm('Enviar cobrança de atraso pelo WhatsApp?');">Cobrar atraso</button>
+                <button type="submit" class="btn btn--ghost btn--small" data-confirm="Enviar cobrança de atraso pelo WhatsApp?">Cobrar atraso</button>
             </form>
         </div>
     @endif
@@ -280,7 +280,7 @@
                 </form>
 
                 @if ($invoice->paid_cents === 0)
-                    <form method="post" action="{{ route('finance.invoices.cancel', $invoice) }}" onsubmit="return confirm('Cancelar esta cobrança?');">
+                    <form method="post" action="{{ route('finance.invoices.cancel', $invoice) }}" data-confirm="Cancelar esta cobrança?" data-confirm-danger="1">
                         @csrf
                         <input type="hidden" name="return_to" value="{{ request('return_to') }}">
                         <button type="submit" class="btn btn--danger">Cancelar cobrança</button>

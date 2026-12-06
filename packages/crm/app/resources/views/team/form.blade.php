@@ -111,7 +111,7 @@
                     @csrf
                     <button type="submit" class="btn btn--small">Sincronizar agora</button>
                 </form>
-                <form method="post" action="{{ route('team.google.disconnect', $user) }}" onsubmit="return confirm('Desconectar a Google Agenda deste usuário? Os eventos serão removidos da agenda antiga.');">
+                <form method="post" action="{{ route('team.google.disconnect', $user) }}" data-confirm="Desconectar a Google Agenda deste usuário? Os eventos serão removidos da agenda antiga." data-confirm-danger="1">
                     @csrf
                     @method('delete')
                     <button type="submit" class="btn btn--danger btn--small">Desconectar</button>

@@ -57,22 +57,19 @@
                 @if (! in_array($project->stage_key, ['agendado', 'fechado', 'perdido'], true))
                     <form method="post" action="{{ route('projects.schedule', $project) }}" class="inline">
                         @csrf
-                        <button type="submit" class="btn btn--small"
-                            onclick="return confirm('Marcar este lead como agendado?');">Agendar</button>
+                        <button type="submit" class="btn btn--small" data-confirm="Marcar este lead como agendado?">Agendar</button>
                     </form>
                 @endif
                 @if (! in_array($project->stage_key, ['fechado', 'perdido'], true))
                     <form method="post" action="{{ route('projects.complete', $project) }}" class="inline">
                         @csrf
-                        <button type="submit" class="btn btn--small"
-                            onclick="return confirm('Confirmar que a tattoo foi feita? O cliente será marcado como recorrente.');">Finalizar</button>
+                        <button type="submit" class="btn btn--small" data-confirm="Confirmar que a tattoo foi feita? O cliente será marcado como recorrente.">Finalizar</button>
                     </form>
                 @endif
             @elseif ($project->booked_at && ! in_array($project->stage_key, ['fechado', 'perdido'], true))
                 <form method="post" action="{{ route('projects.complete', $project) }}" class="inline">
                     @csrf
-                    <button type="submit" class="btn btn--small"
-                        onclick="return confirm('Confirmar que a tattoo foi feita? O cliente será marcado como recorrente.');">Tattoo feita</button>
+                    <button type="submit" class="btn btn--small" data-confirm="Confirmar que a tattoo foi feita? O cliente será marcado como recorrente.">Tattoo feita</button>
                 </form>
             @endif
             @if ($agentAction && $project->lead)
@@ -84,8 +81,7 @@
                                 <x-icon name="bell" />
                             </button>
                         @else
-                            <button type="submit" class="btn btn--icon" title="Silenciar agente" aria-label="Silenciar agente"
-                                onclick="return confirm('Silenciar a Beatriz para este cliente? Ela deixará de responder automaticamente.');">
+                            <button type="submit" class="btn btn--icon" title="Silenciar agente" aria-label="Silenciar agente" data-confirm="Silenciar a Beatriz para este cliente? Ela deixará de responder automaticamente." data-confirm-danger="1">
                                 <x-icon name="bell-off" />
                             </button>
                         @endif
@@ -94,8 +90,7 @@
             @elseif ($project->stage_key !== 'perdido')
                 <form method="post" action="{{ route('projects.mark-lost', $project) }}" class="inline">
                     @csrf
-                    <button type="submit" class="btn btn--danger btn--small"
-                        onclick="return confirm('Marcar este projeto como perdido?');">Marcar perdido</button>
+                    <button type="submit" class="btn btn--danger btn--small" data-confirm="Marcar este projeto como perdido?" data-confirm-danger="1">Marcar perdido</button>
                 </form>
             @endif
         </div>

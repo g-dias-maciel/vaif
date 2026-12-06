@@ -167,7 +167,7 @@
                                     <form method="POST" action="{{ route('calibration.review.destroy', [$artist, $draft['draft']]) }}" style="margin-top:4px;">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn--ghost" onclick="return confirm('Remover esta revisão?')">Remover revisão</button>
+                                        <button type="submit" class="btn btn--ghost" data-confirm="Remover esta revisão?" data-confirm-danger="1">Remover revisão</button>
                                     </form>
                                 @endif
                             </details>
