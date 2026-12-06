@@ -401,10 +401,16 @@
         .chat-time { font-size: 0.62rem; color: var(--muted); margin-top: 4px; text-align: right; }
 
         .btn {
-            display: inline-block; background: var(--gold); color: #0A0A0A; padding: 9px 18px; border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            background: var(--gold); color: #0A0A0A; padding: 9px 18px; border-radius: 8px;
             text-decoration: none; border: none; cursor: pointer; font-family: 'Montserrat', sans-serif;
             font-weight: 700; font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase;
         }
+        .btn svg {
+            width: 15px; height: 15px; flex: 0 0 15px; fill: none; stroke: currentColor;
+            stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+        }
+        .btn.btn--small svg { width: 13px; height: 13px; flex-basis: 13px; }
         .btn:hover { opacity: 0.9; }
         .btn--ghost { background: transparent; color: var(--ink); border: 1px solid var(--gold); padding: 7px 14px; }
         .btn--ghost:hover { background: var(--gold); color: #0A0A0A; opacity: 1; }
