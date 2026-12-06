@@ -2,6 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Support\BrazilianPhone;
+
+use App\Domain\Sales\LeadQualification;
+
 use App\Enums\ProspectStatus;
 use App\Enums\RevenueBand;
 
@@ -81,7 +85,7 @@ class ImportLeads extends Command
                 continue;
             }
 
-            $phone = $this->normalizePhone($row['whatsapp'] ?? null);
+            $phone = BrazilianPhone::normalize($row['whatsapp'] ?? null);
 
             if ($phone === null) {
                 $stats['invalid_phone']++;
@@ -124,7 +128,7 @@ class ImportLeads extends Command
             [$sessions, $sessionsFlags] = $this->sessionsFor($row);
             $hours = $this->toFloat($row['horas_admin'] ?? null);
             $revenueCents = $revenue !== null ? (int) round($revenue * 100) : null;
-            $band = Prospect::bandForCents($revenueCents);
+            $band = LeadQualification::bandForCents($revenueCents);
 
             $flags = array_values(array_unique(array_merge(
                 $this->flagsFor($row),
@@ -142,7 +146,7 @@ class ImportLeads extends Command
 
             $prepared[] = [
                 'row' => $row,
-                'phone' => $this->normalizePhone($row['whatsapp'] ?? null),
+                'phone' => BrazilianPhone::normalize($row['whatsapp'] ?? null),
                 'revenueCents' => $revenueCents,
                 'ticketCents' => $ticket !== null ? (int) round($ticket * 100) : null,
                 'sessions' => $sessions,
@@ -487,24 +491,6 @@ class ImportLeads extends Command
             || str_starts_with($digits, '111111');
     }
 
-    private function normalizePhone(mixed $raw): ?string
-    {
-        $digits = preg_replace('/\D+/', '', (string) $raw) ?? '';
-
-        if ($digits === '') {
-            return null;
-        }
-
-        if (str_starts_with($digits, '55') && strlen($digits) > 11) {
-            return strlen($digits) <= 13 ? '+'.$digits : null;
-        }
-
-        if (strlen($digits) === 10 || strlen($digits) === 11) {
-            return '+55'.$digits;
-        }
-
-        return null;
-    }
 
     private function cleanName(mixed $value): string
     {

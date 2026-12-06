@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Domain\Sales\LeadQualification;
 use App\Enums\CallOutcome;
 use App\Enums\ContractStatus;
 use App\Enums\ProspectStatus;
 use App\Enums\RevenueBand;
 use App\Enums\StageKey;
+use App\Support\BrazilianPhone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -30,15 +32,6 @@ class Prospect extends Model
     public const REACTIVATION_CONTACTED = 'contacted';
 
     public const REACTIVATION_REACTIVATED = 'reactivated';
-
-    /** R$75.000,00 */
-    public const FULL_SERVICE_THRESHOLD_CENTS = 7_500_000;
-
-    /** R$15.000,00 */
-    public const RETAINER_THRESHOLD_CENTS = 1_500_000;
-
-    /** R$4.000,00 */
-    public const ENTRY_THRESHOLD_CENTS = 400_000;
 
     public $incrementing = false;
 
@@ -100,8 +93,8 @@ class Prospect extends Model
     protected static function booted(): void
     {
         static::saving(function (self $prospect): void {
-            $prospect->revenue_band = self::bandForCents($prospect->revenue_monthly_cents);
-            $prospect->score = self::scoreFor(
+            $prospect->revenue_band = LeadQualification::bandForCents($prospect->revenue_monthly_cents);
+            $prospect->score = LeadQualification::scoreFor(
                 $prospect->revenue_monthly_cents,
                 $prospect->ticket_cents,
                 $prospect->sessions_monthly,
@@ -384,75 +377,6 @@ class Prospect extends Model
     }
 
     /**
-     * Revenue band used to route the offer:
-     * full service >= R$75k, retainer >= R$15k, 697 >= R$4k, nurture below.
-     */
-    public static function bandForCents(?int $revenueCents): RevenueBand
-    {
-        if ($revenueCents === null || $revenueCents <= 0) {
-            return RevenueBand::Unknown;
-        }
-
-        return match (true) {
-            $revenueCents >= self::FULL_SERVICE_THRESHOLD_CENTS => RevenueBand::FullService,
-            $revenueCents >= self::RETAINER_THRESHOLD_CENTS => RevenueBand::Retainer,
-            $revenueCents >= self::ENTRY_THRESHOLD_CENTS => RevenueBand::Entry,
-            default => RevenueBand::Nurture,
-        };
-    }
-
-    /**
-     * Prioritization score, 0–100. It is a queue order, not a gate: a low score
-     * never blocks a human from qualifying the prospect.
-     */
-    public static function scoreFor(
-        ?int $revenueCents,
-        ?int $ticketCents,
-        ?int $sessionsMonthly,
-        ?float $adminHoursDay,
-    ): int {
-        $score = 0;
-
-        $revenue = (int) ($revenueCents ?? 0);
-        $score += match (true) {
-            $revenue >= self::FULL_SERVICE_THRESHOLD_CENTS => 40,
-            $revenue >= 2_000_000 => 35,   // R$20k
-            $revenue >= self::RETAINER_THRESHOLD_CENTS => 30,
-            $revenue >= 1_000_000 => 20,   // R$10k
-            $revenue >= self::ENTRY_THRESHOLD_CENTS => 10,
-            default => 0,
-        };
-
-        $ticket = (int) ($ticketCents ?? 0);
-        $score += match (true) {
-            $ticket >= 300_000 => 25,      // R$3k
-            $ticket >= 150_000 => 20,      // R$1.5k
-            $ticket >= 100_000 => 15,      // R$1k
-            $ticket >= 50_000 => 10,       // R$500
-            default => 5,
-        };
-
-        $sessions = (int) ($sessionsMonthly ?? 0);
-        $score += match (true) {
-            $sessions >= 20 => 20,
-            $sessions >= 15 => 16,
-            $sessions >= 10 => 12,
-            $sessions >= 5 => 8,
-            default => 4,
-        };
-
-        $hours = (float) ($adminHoursDay ?? 0);
-        $score += match (true) {
-            $hours >= 4 => 15,
-            $hours >= 2 => 10,
-            $hours >= 1 => 5,
-            default => 0,
-        };
-
-        return max(0, min(100, $score));
-    }
-
-    /**
      * @return array<string, string>
      */
     public static function bandLabels(): array
@@ -474,34 +398,9 @@ class Prospect extends Model
         return 'R$ '.number_format($this->revenue_monthly_cents / 100, 0, ',', '.');
     }
 
-    /**
-     * Normalize a Brazilian phone number to E.164 (`+55...`). Returns null for
-     * input that cannot be a 10/11-digit number or an already-prefixed one.
-     */
-    public static function normalizePhone(mixed $raw): ?string
-    {
-        $digits = preg_replace('/\D+/', '', (string) $raw) ?? '';
-
-        if ($digits === '') {
-            return null;
-        }
-
-        if (str_starts_with($digits, '55') && strlen($digits) > 11) {
-            return strlen($digits) <= 13 ? '+'.$digits : null;
-        }
-
-        if (strlen($digits) === 10 || strlen($digits) === 11) {
-            return '+55'.$digits;
-        }
-
-        return null;
-    }
-
     public function whatsappUrl(): ?string
     {
-        $digits = preg_replace('/\D+/', '', (string) $this->whatsapp_e164) ?? '';
-
-        return $digits !== '' ? 'https://wa.me/'.$digits : null;
+        return BrazilianPhone::whatsappUrl($this->whatsapp_e164);
     }
 
     public function instagramUrl(): ?string
@@ -511,20 +410,6 @@ class Prospect extends Model
 
     public function displayPhone(): string
     {
-        $digits = preg_replace('/\D+/', '', (string) $this->whatsapp_e164) ?? '';
-
-        if (str_starts_with($digits, '55') && strlen($digits) >= 12) {
-            $digits = substr($digits, 2);
-        }
-
-        if (strlen($digits) === 11) {
-            return sprintf('(%s) %s-%s', substr($digits, 0, 2), substr($digits, 2, 5), substr($digits, 7));
-        }
-
-        if (strlen($digits) === 10) {
-            return sprintf('(%s) %s-%s', substr($digits, 0, 2), substr($digits, 2, 4), substr($digits, 6));
-        }
-
-        return (string) $this->whatsapp_e164;
+        return BrazilianPhone::display($this->whatsapp_e164);
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Sales;
 
+use App\Support\BrazilianPhone;
+
 use App\Models\Prospect;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -16,7 +18,7 @@ class IngestProspectRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'whatsapp_e164' => Prospect::normalizePhone($this->input('whatsapp')),
+            'whatsapp_e164' => BrazilianPhone::normalize($this->input('whatsapp')),
         ]);
     }
 

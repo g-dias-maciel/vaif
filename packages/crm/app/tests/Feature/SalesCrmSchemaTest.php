@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Sales\LeadQualification;
+
 use App\Enums\ProspectStatus;
 use App\Enums\RevenueBand;
 
@@ -39,14 +41,14 @@ class SalesCrmSchemaTest extends TestCase
 
     public function test_revenue_bands_follow_the_offer_boundaries(): void
     {
-        $this->assertSame(RevenueBand::Unknown, Prospect::bandForCents(null));
-        $this->assertSame(RevenueBand::Unknown, Prospect::bandForCents(0));
-        $this->assertSame(RevenueBand::Nurture, Prospect::bandForCents(399_999));
-        $this->assertSame(RevenueBand::Entry, Prospect::bandForCents(400_000));
-        $this->assertSame(RevenueBand::Entry, Prospect::bandForCents(1_499_999));
-        $this->assertSame(RevenueBand::Retainer, Prospect::bandForCents(1_500_000));
-        $this->assertSame(RevenueBand::Retainer, Prospect::bandForCents(7_499_999));
-        $this->assertSame(RevenueBand::FullService, Prospect::bandForCents(7_500_000));
+        $this->assertSame(RevenueBand::Unknown, LeadQualification::bandForCents(null));
+        $this->assertSame(RevenueBand::Unknown, LeadQualification::bandForCents(0));
+        $this->assertSame(RevenueBand::Nurture, LeadQualification::bandForCents(399_999));
+        $this->assertSame(RevenueBand::Entry, LeadQualification::bandForCents(400_000));
+        $this->assertSame(RevenueBand::Entry, LeadQualification::bandForCents(1_499_999));
+        $this->assertSame(RevenueBand::Retainer, LeadQualification::bandForCents(1_500_000));
+        $this->assertSame(RevenueBand::Retainer, LeadQualification::bandForCents(7_499_999));
+        $this->assertSame(RevenueBand::FullService, LeadQualification::bandForCents(7_500_000));
     }
 
     public function test_prospect_computes_band_and_score_and_relates_to_campaign_and_owner(): void

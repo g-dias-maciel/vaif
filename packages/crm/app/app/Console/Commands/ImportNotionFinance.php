@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Support\BrazilianPhone;
+
 use App\Enums\ProspectStatus;
 
 use App\Enums\ExpenseCategory;
@@ -409,7 +411,7 @@ class ImportNotionFinance extends Command
         $client = $clientId !== '' ? ($clients[$clientId] ?? []) : [];
         $name = trim((string) ($client['Name'] ?? ($row['Nome'][0] ?? '')));
         $email = mb_strtolower(trim((string) ($client['Email'] ?? ($row['Email'][0] ?? ''))));
-        $phone = Prospect::normalizePhone($client['Telefone'] ?? null);
+        $phone = BrazilianPhone::normalize($client['Telefone'] ?? null);
         $instagram = $this->instagramKey($client['Instagram'] ?? null);
 
         if ($clientKey === '') {

@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Support\BrazilianPhone;
+
 use App\Models\User;
 use App\Services\Sales\NotionPipelineImporter;
 use Carbon\Carbon;
@@ -98,7 +100,7 @@ class ImportNotionPipeline extends Command
         $groups = [];
 
         foreach ($rows as $row) {
-            $phone = NotionPipelineImporter::normalizePhone($row['Telefone'] ?? null);
+            $phone = BrazilianPhone::normalize($row['Telefone'] ?? null);
 
             if ($phone === null) {
                 $stats['skipped_invalid_phone']++;

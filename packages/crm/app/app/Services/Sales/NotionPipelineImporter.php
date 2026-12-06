@@ -2,6 +2,8 @@
 
 namespace App\Services\Sales;
 
+use App\Support\BrazilianPhone;
+
 use App\Enums\ProspectStatus;
 
 use App\Models\Artist;
@@ -106,7 +108,7 @@ class NotionPipelineImporter
     {
         $flags = [];
         $rawName = $this->cleanString($row['name'] ?? null);
-        $phone = self::normalizePhone($row['whatsapp'] ?? null);
+        $phone = BrazilianPhone::normalize($row['whatsapp'] ?? null);
         $instagram = $this->extractInstagram($row['instagram'] ?? null);
         $email = $this->cleanEmail($row['email'] ?? null);
 
@@ -130,7 +132,7 @@ class NotionPipelineImporter
 
         $name = $rawName !== ''
             ? $rawName
-            : ($instagram ?: $this->formatPhone($phone) ?: 'Sem nome');
+            : ($instagram ?: BrazilianPhone::display($phone) ?: 'Sem nome');
 
         $valueCents = $this->parseMoney($row['valor_fechamento'] ?? null);
         $nextActionAt = $this->parseDate($row['proximo_contato'] ?? null, 'd/m/Y');
@@ -525,29 +527,6 @@ class NotionPipelineImporter
         return array_values(array_unique(array_merge($current ?? [], $incoming)));
     }
 
-    public static function normalizePhone(mixed $raw): ?string
-    {
-        $digits = preg_replace('/\D+/', '', (string) $raw) ?? '';
-
-        if ($digits === '') {
-            return null;
-        }
-
-        // Some Notion rows have a leading zero before the area code.
-        if (strlen($digits) === 12 && str_starts_with($digits, '0')) {
-            $digits = substr($digits, 1);
-        }
-
-        if (str_starts_with($digits, '55') && strlen($digits) > 11) {
-            return strlen($digits) <= 13 ? '+'.$digits : null;
-        }
-
-        if (strlen($digits) === 10 || strlen($digits) === 11) {
-            return '+55'.$digits;
-        }
-
-        return null;
-    }
 
     private function phoneKey(mixed $phone): ?string
     {
@@ -608,28 +587,6 @@ class NotionPipelineImporter
         return $value !== '' ? $value : null;
     }
 
-    private function formatPhone(?string $phone): ?string
-    {
-        if ($phone === null) {
-            return null;
-        }
-
-        $digits = preg_replace('/\D+/', '', $phone) ?? '';
-
-        if (str_starts_with($digits, '55') && strlen($digits) >= 12) {
-            $digits = substr($digits, 2);
-        }
-
-        if (strlen($digits) === 11) {
-            return sprintf('(%s) %s-%s', substr($digits, 0, 2), substr($digits, 2, 5), substr($digits, 7));
-        }
-
-        if (strlen($digits) === 10) {
-            return sprintf('(%s) %s-%s', substr($digits, 0, 2), substr($digits, 2, 4), substr($digits, 6));
-        }
-
-        return $phone;
-    }
 
     private function parseDate(mixed $value, ?string $format = null): ?Carbon
     {
