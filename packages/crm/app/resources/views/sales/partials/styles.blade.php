@@ -20,6 +20,7 @@
     .band--retainer { border-color: #4ade80; color: #4ade80; }
     .band--entry { border-color: #60a5fa; color: #60a5fa; }
     .band--nurture { border-color: var(--muted); color: var(--muted); }
+    .band--client { border-color: var(--gold); color: var(--ink); background: rgba(212, 176, 76, .12); }
     .sales-sub { color: var(--muted); font-size: .78rem; margin-top: 3px; }
     .sales-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
     .sales-grid .label { font-size: .64rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 3px; }

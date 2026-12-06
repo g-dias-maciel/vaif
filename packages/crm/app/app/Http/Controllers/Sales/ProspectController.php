@@ -35,7 +35,7 @@ class ProspectController extends Controller
         }
 
         $query = Prospect::query()
-            ->with(['stage', 'owner', 'campaign'])
+            ->with(['stage', 'owner', 'campaign', 'activeContract'])
             ->where('status', $status);
 
         if ($stage = $request->query('stage')) {

@@ -20,7 +20,7 @@ class BacklogController extends Controller
         Gate::authorize('viewAny', Prospect::class);
 
         $query = Prospect::whereIn('status', [Prospect::STATUS_BACKLOG, Prospect::STATUS_ARCHIVED])
-            ->with(['owner', 'stage']);
+            ->with(['owner', 'stage', 'activeContract']);
 
         if ($band = $request->query('band')) {
             $query->where('revenue_band', $band);

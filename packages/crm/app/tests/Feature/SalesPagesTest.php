@@ -184,6 +184,30 @@ class SalesPagesTest extends TestCase
         $this->assertSame(Prospect::REACTIVATION_REACTIVATED, $archived->reactivation_status);
     }
 
+    public function test_a_client_shows_its_plan_badge_instead_of_the_lead_band(): void
+    {
+        $client = Prospect::create([
+            'name' => 'Artista Cliente',
+            'whatsapp_e164' => '+5511999990400',
+            'status' => Prospect::STATUS_ACTIVE,
+            'stage_key' => 'ganho',
+        ]);
+
+        $client->contracts()->create([
+            'plan' => 'semestral',
+            'monthly_value_cents' => 180_000,
+            'total_value_cents' => 1_080_000,
+            'start_date' => now()->toDateString(),
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($this->sales)
+            ->get('/sales/pipeline')
+            ->assertOk()
+            ->assertSee('Artista Cliente')
+            ->assertSee('Cliente · Semestral');
+    }
+
     private function prospectWithPastCall(): Prospect
     {
         return Prospect::create([

@@ -26,11 +26,11 @@ class SalesDashboardController extends Controller
         $proposals = Prospect::active()->where('stage_key', 'proposta')->count();
         $mrrCents = (int) ProspectContract::active()->sum('monthly_value_cents');
 
-        $today = Prospect::dueCalls(2)->with(['stage', 'owner'])->limit(40)->get();
-        $awaiting = Prospect::awaitingOutcome()->with(['stage', 'owner'])->limit(40)->get();
-        $followUps = Prospect::dueFollowUps()->with(['stage', 'owner'])->limit(40)->get();
-        $stuck = Prospect::stuck()->with(['stage', 'owner'])->limit(40)->get();
-        $reactivation = Prospect::cold()->with('owner')->limit(40)->get();
+        $today = Prospect::dueCalls(2)->with(['stage', 'owner', 'activeContract'])->limit(40)->get();
+        $awaiting = Prospect::awaitingOutcome()->with(['stage', 'owner', 'activeContract'])->limit(40)->get();
+        $followUps = Prospect::dueFollowUps()->with(['stage', 'owner', 'activeContract'])->limit(40)->get();
+        $stuck = Prospect::stuck()->with(['stage', 'owner', 'activeContract'])->limit(40)->get();
+        $reactivation = Prospect::cold()->with(['owner', 'activeContract'])->limit(40)->get();
 
         $queues = [
             [

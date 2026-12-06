@@ -320,6 +320,52 @@ class Prospect extends Model
         return $this->chat_started_at !== null;
     }
 
+    /**
+     * A prospect that already became a client (won or holding an active
+     * contract). The revenue band is a *lead* qualification; for clients the
+     * relevant badge is the plan they bought.
+     */
+    public function isClient(): bool
+    {
+        if ($this->stage_key === 'ganho') {
+            return true;
+        }
+
+        if ($this->relationLoaded('activeContract')) {
+            return $this->activeContract !== null;
+        }
+
+        if ($this->relationLoaded('contracts')) {
+            return $this->contracts->contains(
+                fn (ProspectContract $contract): bool => $contract->status === ProspectContract::STATUS_ACTIVE,
+            );
+        }
+
+        return $this->activeContract()->exists();
+    }
+
+    public function clientPlanLabel(): ?string
+    {
+        if ($this->relationLoaded('activeContract')) {
+            return $this->activeContract?->planLabel();
+        }
+
+        if ($this->relationLoaded('contracts')) {
+            $contract = $this->contracts->firstWhere('status', ProspectContract::STATUS_ACTIVE);
+
+            return $contract?->planLabel();
+        }
+
+        return $this->activeContract()->first()?->planLabel();
+    }
+
+    public function clientBadgeLabel(): string
+    {
+        $plan = $this->clientPlanLabel();
+
+        return $plan !== null ? 'Cliente · '.$plan : 'Cliente';
+    }
+
     public function isNoShow(): bool
     {
         return $this->call_outcome === self::CALL_OUTCOME_NO_SHOW;
