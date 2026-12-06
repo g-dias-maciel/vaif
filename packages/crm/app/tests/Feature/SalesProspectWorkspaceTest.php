@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+use App\Enums\RevenueBand;
+
 use App\Models\Campaign;
 use App\Models\Prospect;
 use App\Models\User;
@@ -50,7 +53,7 @@ class SalesProspectWorkspaceTest extends TestCase
             'whatsapp_raw' => '(11) 99999-0001',
             'instagram' => 'artistaworkspace',
             'source' => 'calculadora',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'novo',
             'revenue_monthly_cents' => 1_000_000,
             'ticket_cents' => 150_000,
@@ -185,11 +188,11 @@ class SalesProspectWorkspaceTest extends TestCase
 
         $created = Prospect::where('whatsapp_e164', '+5511988887777')->firstOrFail();
 
-        $this->assertSame(Prospect::STATUS_ACTIVE, $created->status);
+        $this->assertSame(ProspectStatus::Active, $created->status);
         $this->assertSame('novo', $created->stage_key?->value);
         $this->assertSame($this->sales->id, $created->owner_id);
         $this->assertSame(1_500_000, $created->revenue_monthly_cents);
-        $this->assertSame(Prospect::BAND_RETAINER, $created->revenue_band?->value);
+        $this->assertSame(RevenueBand::Retainer, $created->revenue_band);
     }
 
     public function test_sales_cannot_reassign_to_another_owner(): void
@@ -242,7 +245,7 @@ class SalesProspectWorkspaceTest extends TestCase
         $this->assertSame(2_000_000, $prospect->revenue_monthly_cents);
         $this->assertSame(200_000, $prospect->ticket_cents);
         $this->assertSame(12, $prospect->sessions_monthly);
-        $this->assertSame(Prospect::BAND_RETAINER, $prospect->revenue_band?->value);
+        $this->assertSame(RevenueBand::Retainer, $prospect->revenue_band);
         $this->assertSame('Ligar para fechar.', $prospect->next_action_note);
         $this->assertNotNull($prospect->next_action_at);
     }

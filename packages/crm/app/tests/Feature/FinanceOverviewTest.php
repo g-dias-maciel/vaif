@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+
 use App\Enums\ExpenseCategory;
 use App\Enums\ExpenseStatus;
 use App\Enums\InvoiceDeliveryStatus;
@@ -50,7 +52,7 @@ class FinanceOverviewTest extends TestCase
             'whatsapp_e164' => '+5511999990000',
             'billing_address' => 'Rua das Faturas, 10',
             'source' => 'notion',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'ganho',
             'handoff_at' => now(),
         ]);

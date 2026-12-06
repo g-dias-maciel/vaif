@@ -2,6 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\ProspectStatus;
+use App\Enums\RevenueBand;
+
 use App\Models\Prospect;
 use App\Models\User;
 use Carbon\Carbon;
@@ -28,14 +31,6 @@ class ImportLeads extends Command
         {--owner= : E-mail do usuário sales/staff que será dono dos novos prospects}';
 
     protected $description = 'Importa os leads da calculadora (dump MySQL) para o pipeline interno de prospects';
-
-    private const BANDS = [
-        Prospect::BAND_FULL_SERVICE,
-        Prospect::BAND_RETAINER,
-        Prospect::BAND_ENTRY,
-        Prospect::BAND_NURTURE,
-        Prospect::BAND_UNKNOWN,
-    ];
 
     public function handle(): int
     {
@@ -116,7 +111,10 @@ class ImportLeads extends Command
             $canonical = array_slice($canonical, 0, max(0, $limit));
         }
 
-        $bandCounts = array_fill_keys(self::BANDS, 0);
+        $bandCounts = array_fill_keys(
+            array_map(fn (RevenueBand $band): string => $band->value, RevenueBand::cases()),
+            0,
+        );
         $flagCounts = [];
         $prepared = [];
 
@@ -136,7 +134,7 @@ class ImportLeads extends Command
                 ($row['_merged_count'] ?? 1) > 1 ? ['duplicado_mesclado'] : [],
             )));
 
-            $bandCounts[$band]++;
+            $bandCounts[$band->value]++;
 
             foreach ($flags as $flag) {
                 $flagCounts[$flag] = ($flagCounts[$flag] ?? 0) + 1;
@@ -150,7 +148,7 @@ class ImportLeads extends Command
                 'sessions' => $sessions,
                 'hours' => $hours,
                 'flags' => $flags,
-                'band' => $band,
+                'band' => $band->value,
             ];
         }
 
@@ -207,7 +205,7 @@ class ImportLeads extends Command
 
         if ($isNew) {
             $prospect = new Prospect;
-            $prospect->status = Prospect::STATUS_BACKLOG;
+            $prospect->status = ProspectStatus::Backlog;
             $prospect->source = 'calculadora';
         }
 

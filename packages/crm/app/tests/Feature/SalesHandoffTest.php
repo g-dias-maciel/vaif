@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+
 use App\Mail\ArtistInvite;
 use App\Models\Artist;
 use App\Models\OnboardingTask;
@@ -38,7 +40,7 @@ class SalesHandoffTest extends TestCase
             'whatsapp_raw' => '(11) 99999-0001',
             'instagram' => 'artistahandoff',
             'source' => 'calculadora',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'proposta',
             'revenue_monthly_cents' => 1_500_000,
             'ticket_cents' => 150_000,

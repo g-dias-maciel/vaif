@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+
 use App\Models\Prospect;
 use App\Models\TeamEvent;
 use App\Models\User;
@@ -162,7 +164,7 @@ class TeamTest extends TestCase
         $prospect = Prospect::create([
             'name' => 'Lead do Vendedor',
             'whatsapp_e164' => '+5511966665555',
-            'status' => Prospect::STATUS_BACKLOG,
+            'status' => ProspectStatus::Backlog,
             'source' => 'notion',
             'owner_id' => $sales->id,
         ]);

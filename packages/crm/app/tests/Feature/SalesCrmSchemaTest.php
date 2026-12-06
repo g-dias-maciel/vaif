@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+use App\Enums\RevenueBand;
+
 use App\Models\Campaign;
 use App\Models\Prospect;
 use App\Models\ProspectStage;
@@ -36,14 +39,14 @@ class SalesCrmSchemaTest extends TestCase
 
     public function test_revenue_bands_follow_the_offer_boundaries(): void
     {
-        $this->assertSame(Prospect::BAND_UNKNOWN, Prospect::bandForCents(null));
-        $this->assertSame(Prospect::BAND_UNKNOWN, Prospect::bandForCents(0));
-        $this->assertSame(Prospect::BAND_NURTURE, Prospect::bandForCents(399_999));
-        $this->assertSame(Prospect::BAND_ENTRY, Prospect::bandForCents(400_000));
-        $this->assertSame(Prospect::BAND_ENTRY, Prospect::bandForCents(1_499_999));
-        $this->assertSame(Prospect::BAND_RETAINER, Prospect::bandForCents(1_500_000));
-        $this->assertSame(Prospect::BAND_RETAINER, Prospect::bandForCents(7_499_999));
-        $this->assertSame(Prospect::BAND_FULL_SERVICE, Prospect::bandForCents(7_500_000));
+        $this->assertSame(RevenueBand::Unknown, Prospect::bandForCents(null));
+        $this->assertSame(RevenueBand::Unknown, Prospect::bandForCents(0));
+        $this->assertSame(RevenueBand::Nurture, Prospect::bandForCents(399_999));
+        $this->assertSame(RevenueBand::Entry, Prospect::bandForCents(400_000));
+        $this->assertSame(RevenueBand::Entry, Prospect::bandForCents(1_499_999));
+        $this->assertSame(RevenueBand::Retainer, Prospect::bandForCents(1_500_000));
+        $this->assertSame(RevenueBand::Retainer, Prospect::bandForCents(7_499_999));
+        $this->assertSame(RevenueBand::FullService, Prospect::bandForCents(7_500_000));
     }
 
     public function test_prospect_computes_band_and_score_and_relates_to_campaign_and_owner(): void
@@ -68,7 +71,7 @@ class SalesCrmSchemaTest extends TestCase
             'whatsapp_raw' => '(11) 99999-9999',
             'instagram' => 'artistateste',
             'source' => 'calculadora',
-            'status' => Prospect::STATUS_BACKLOG,
+            'status' => ProspectStatus::Backlog,
             'revenue_monthly_cents' => 1_000_000, // R$10k
             'ticket_cents' => 150_000,            // R$1.5k
             'sessions_monthly' => 10,
@@ -77,7 +80,7 @@ class SalesCrmSchemaTest extends TestCase
             'campaign_id' => $campaign->id,
         ]);
 
-        $this->assertSame(Prospect::BAND_ENTRY, $prospect->revenue_band?->value);
+        $this->assertSame(RevenueBand::Entry, $prospect->revenue_band);
         $this->assertGreaterThanOrEqual(0, $prospect->score);
         $this->assertLessThanOrEqual(100, $prospect->score);
         $this->assertTrue($prospect->isBacklog());
@@ -91,7 +94,7 @@ class SalesCrmSchemaTest extends TestCase
         $prospect = Prospect::create([
             'name' => 'Artista Contrato',
             'whatsapp_e164' => '+5511888888888',
-            'status' => Prospect::STATUS_BACKLOG,
+            'status' => ProspectStatus::Backlog,
         ]);
 
         $activity = $prospect->activities()->create([

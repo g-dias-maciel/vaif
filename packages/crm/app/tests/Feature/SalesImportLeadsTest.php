@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+use App\Enums\RevenueBand;
+
 use App\Models\Prospect;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,8 +53,8 @@ SQL;
         $a = Prospect::where('whatsapp_e164', '+5511999990001')->firstOrFail();
         $this->assertSame('Artista A atualizado', $a->name);
         $this->assertSame(1_200_000, $a->revenue_monthly_cents);
-        $this->assertSame(Prospect::BAND_ENTRY, $a->revenue_band?->value);
-        $this->assertSame(Prospect::STATUS_BACKLOG, $a->status);
+        $this->assertSame(RevenueBand::Entry, $a->revenue_band);
+        $this->assertSame(ProspectStatus::Backlog, $a->status);
         $this->assertSame('calculadora', $a->source);
         $this->assertSame('2026-06-02 12:00:00', $a->created_at?->format('Y-m-d H:i:s'));
 
@@ -61,7 +64,7 @@ SQL;
         $this->assertContains('receita_suspeita_baixa', $c->import_flags);
 
         $d = Prospect::where('whatsapp_e164', '+5511999990005')->firstOrFail();
-        $this->assertSame(Prospect::BAND_RETAINER, $d->revenue_band?->value);
+        $this->assertSame(RevenueBand::Retainer, $d->revenue_band);
         $this->assertNull($d->sessions_monthly);
         $this->assertContains('sessoes_outlier', $d->import_flags);
         $this->assertNotNull($d->booked_call_at);

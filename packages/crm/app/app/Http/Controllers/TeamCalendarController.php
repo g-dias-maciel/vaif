@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProspectStatus;
+
 use App\Models\Prospect;
 use App\Models\TeamEvent;
 use App\Models\User;
@@ -63,7 +65,7 @@ class TeamCalendarController extends Controller
             $calls = Prospect::query()
                 ->with('owner')
                 ->whereNotNull('booked_call_at')
-                ->whereIn('status', [Prospect::STATUS_ACTIVE, Prospect::STATUS_BACKLOG])
+                ->whereIn('status', [ProspectStatus::Active->value, ProspectStatus::Backlog->value])
                 ->whereBetween('booked_call_at', [$gridStart, $gridEnd])
                 ->when($ownerId !== null, fn ($query) => $query->where('owner_id', $ownerId))
                 ->when($term !== null, function ($query) use ($term): void {
@@ -297,7 +299,7 @@ class TeamCalendarController extends Controller
     {
         return Prospect::query()
             ->where(function ($query) use ($includeId): void {
-                $query->where('status', Prospect::STATUS_ACTIVE);
+                $query->where('status', ProspectStatus::Active->value);
 
                 if ($includeId !== null) {
                     $query->orWhere('id', $includeId);

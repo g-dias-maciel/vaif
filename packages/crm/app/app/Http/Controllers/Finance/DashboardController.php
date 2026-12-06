@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Enums\ProspectStatus;
+
 use App\Http\Controllers\Controller;
 use App\Models\BillingExpense;
 use App\Models\BillingInvoice;
@@ -41,7 +43,7 @@ class DashboardController extends Controller
             ->get();
 
         $withoutContract = Prospect::query()
-            ->where('status', Prospect::STATUS_ACTIVE)
+            ->where('status', ProspectStatus::Active->value)
             ->whereDoesntHave('contracts', fn ($q) => $q->where('status', ProspectContract::STATUS_ACTIVE))
             ->count();
 
@@ -86,7 +88,7 @@ class DashboardController extends Controller
         } else {
             // Active clients (active contract) plus leads with no contract yet.
             $query = Prospect::query()
-                ->where('status', Prospect::STATUS_ACTIVE)
+                ->where('status', ProspectStatus::Active->value)
                 ->where(function ($inner) {
                     $inner->whereHas('contracts', fn ($q) => $q->where('status', ProspectContract::STATUS_ACTIVE))
                         ->orWhereDoesntHave('contracts');
@@ -119,7 +121,7 @@ class DashboardController extends Controller
         $active = ProspectContract::query()->where('status', ProspectContract::STATUS_ACTIVE);
         $mrr = (int) (clone $active)->sum('monthly_value_cents');
         $withoutContract = Prospect::query()
-            ->where('status', Prospect::STATUS_ACTIVE)
+            ->where('status', ProspectStatus::Active->value)
             ->whereDoesntHave('contracts')
             ->count();
         $formerCount = Prospect::query()

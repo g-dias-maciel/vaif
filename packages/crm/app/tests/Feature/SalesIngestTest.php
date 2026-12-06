@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+use App\Enums\RevenueBand;
+
 use App\Models\Campaign;
 use App\Models\Prospect;
 use App\Models\ProspectActivity;
@@ -39,7 +42,7 @@ class SalesIngestTest extends TestCase
         $this->assertTrue($prospect->isActive());
         $this->assertSame('novo', $prospect->stage_key?->value);
         $this->assertSame(1_200_000, $prospect->revenue_monthly_cents);
-        $this->assertSame(Prospect::BAND_ENTRY, $prospect->revenue_band?->value);
+        $this->assertSame(RevenueBand::Entry, $prospect->revenue_band);
         $this->assertSame('meta', $prospect->utm_source);
         $this->assertSame('cpc', $prospect->utm_medium);
         $this->assertSame('coorte', $prospect->utm_campaign);
@@ -65,7 +68,7 @@ class SalesIngestTest extends TestCase
         $prospect = Prospect::create([
             'name' => 'Artista Original',
             'whatsapp_e164' => '+5511977776666',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'proposta',
             'revenue_monthly_cents' => 1_000_000,
             'owner_id' => $owner->id,
@@ -192,7 +195,7 @@ class SalesIngestTest extends TestCase
         $prospect = Prospect::create([
             'name' => 'Artista Original',
             'whatsapp_e164' => '+5511977776666',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'novo',
             'owner_id' => $owner->id,
             'notes' => 'manter esta nota',
@@ -215,7 +218,7 @@ class SalesIngestTest extends TestCase
         $prospect = Prospect::create([
             'name' => 'Artista Original',
             'whatsapp_e164' => '+5511977776666',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'proposta',
         ]);
 

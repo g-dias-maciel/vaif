@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+
 use App\Models\Prospect;
 use App\Models\TeamEvent;
 use App\Models\User;
@@ -160,7 +162,7 @@ class TeamCalendarTest extends TestCase
             'name' => 'Prospect da Agenda',
             'whatsapp_e164' => '+5511955554444',
             'source' => 'notion',
-            'status' => Prospect::STATUS_BACKLOG,
+            'status' => ProspectStatus::Backlog,
             'owner_id' => $this->sales->id,
             'booked_call_at' => now()->startOfMonth()->addDays(9)->setTime(14, 0),
         ]);

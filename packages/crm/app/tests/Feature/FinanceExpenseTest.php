@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+
 use App\Enums\ExpenseCategory;
 use App\Enums\ExpenseRecurrence;
 use App\Enums\ExpenseStatus;
@@ -51,7 +53,7 @@ class FinanceExpenseTest extends TestCase
             'name' => 'Cliente Despesas',
             'whatsapp_e164' => '+5511977776666',
             'source' => 'notion',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'ganho',
             'handoff_at' => now(),
         ]);

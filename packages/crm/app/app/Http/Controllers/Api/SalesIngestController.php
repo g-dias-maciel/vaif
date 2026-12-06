@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ProspectStatus;
+
 use App\Enums\StageKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Sales\IngestProspectRequest;
@@ -84,7 +86,7 @@ class SalesIngestController extends Controller
                 'email' => $data['email'] ?? null,
                 'studio' => $data['studio'] ?? null,
                 'source' => $data['origem'] ?? 'calculadora',
-                'status' => Prospect::STATUS_ACTIVE,
+                'status' => ProspectStatus::Active,
                 'stage_key' => $bookedCallAt !== null ? 'call_agendada' : 'novo',
                 'revenue_monthly_cents' => $this->toCents($revenue),
                 'ticket_cents' => $this->toCents($ticket),

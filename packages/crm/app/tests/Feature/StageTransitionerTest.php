@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+
 use App\Enums\StageKey;
 use App\Models\Prospect;
 use App\Services\Sales\StageTransitioner;
@@ -63,7 +65,7 @@ class StageTransitionerTest extends TestCase
         return Prospect::create([
             'name' => 'Artista Teste',
             'whatsapp_e164' => '+5511999990000',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => StageKey::Novo->value,
         ]);
     }

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+
 use App\Enums\InvoiceDeliveryStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
@@ -50,7 +52,7 @@ class FinanceTest extends TestCase
             'instagram' => 'cliente.financeiro',
             'email' => 'cliente@example.com',
             'source' => 'notion',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'ganho',
             'handoff_at' => now(),
         ]);

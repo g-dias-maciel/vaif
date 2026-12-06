@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+
 use App\Models\BillingInvoice;
 use App\Models\BillingSetting;
 use App\Models\Prospect;
@@ -33,7 +35,7 @@ class BillingCycleTest extends TestCase
             'name' => 'Cliente Ciclo',
             'whatsapp_e164' => '+5511988887777',
             'source' => 'notion',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'ganho',
             'handoff_at' => now(),
         ]);

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+
 use App\Enums\CallOutcome;
 use App\Models\Campaign;
 use App\Models\Prospect;
@@ -58,7 +60,7 @@ class SalesPagesTest extends TestCase
         $lead = Prospect::create([
             'name' => 'Lead Atribuível',
             'whatsapp_e164' => '+5511999990700',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'novo',
         ]);
 
@@ -129,7 +131,7 @@ class SalesPagesTest extends TestCase
         $client = Prospect::create([
             'name' => 'Cliente Ganho Kanban',
             'whatsapp_e164' => '+5511999990600',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'ganho',
         ]);
 
@@ -201,7 +203,7 @@ class SalesPagesTest extends TestCase
         $prospect = Prospect::create([
             'name' => 'Artista Call Hoje',
             'whatsapp_e164' => '+5511999990100',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'call_agendada',
             'booked_call_at' => now()->setTime(14, 0),
             'next_action_at' => now()->addHour(),
@@ -262,7 +264,7 @@ class SalesPagesTest extends TestCase
         $archived = Prospect::create([
             'name' => 'Artista Arquivado',
             'whatsapp_e164' => '+5511999990200',
-            'status' => Prospect::STATUS_ARCHIVED,
+            'status' => ProspectStatus::Archived,
             'source' => 'notion_finance',
         ]);
 
@@ -281,7 +283,7 @@ class SalesPagesTest extends TestCase
         $client = Prospect::create([
             'name' => 'Artista Cliente',
             'whatsapp_e164' => '+5511999990400',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'ganho',
         ]);
 
@@ -312,7 +314,7 @@ class SalesPagesTest extends TestCase
         $lead = Prospect::create([
             'name' => 'Lead Descartável',
             'whatsapp_e164' => '+5511999990500',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'novo',
         ]);
 
@@ -335,7 +337,7 @@ class SalesPagesTest extends TestCase
         $client = Prospect::create([
             'name' => 'Cliente Protegido',
             'whatsapp_e164' => '+5511999990501',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'ganho',
         ]);
         $client->contracts()->create([
@@ -359,7 +361,7 @@ class SalesPagesTest extends TestCase
         return Prospect::create([
             'name' => 'Artista Sem Resultado',
             'whatsapp_e164' => '+5511999990300',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'call_agendada',
             'booked_call_at' => now()->subDay(),
             'next_action_at' => now()->addHour(),
@@ -383,7 +385,7 @@ class SalesPagesTest extends TestCase
             'whatsapp_e164' => '+5511999990001',
             'instagram' => 'artistaativo',
             'source' => 'calculadora',
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'novo',
             'revenue_monthly_cents' => 1_000_000,
             'ticket_cents' => 150_000,
@@ -398,7 +400,7 @@ class SalesPagesTest extends TestCase
             'whatsapp_e164' => '+5511999990002',
             'instagram' => 'artistabacklog',
             'source' => 'calculadora',
-            'status' => Prospect::STATUS_BACKLOG,
+            'status' => ProspectStatus::Backlog,
             'revenue_monthly_cents' => 2_000_000,
             'ticket_cents' => 200_000,
             'sessions_monthly' => 12,

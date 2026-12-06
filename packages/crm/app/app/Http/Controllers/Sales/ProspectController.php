@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Sales;
 
+use App\Enums\ProspectStatus;
+
 use App\Enums\CallOutcome;
 use App\Enums\StageKey;
 use App\Http\Controllers\Controller;
@@ -33,10 +35,11 @@ class ProspectController extends Controller
         Gate::authorize('viewAny', Prospect::class);
 
         $view = $request->query('view') === 'list' ? 'list' : 'kanban';
-        $status = (string) $request->query('status', Prospect::STATUS_ACTIVE);
+        $status = (string) $request->query('status', ProspectStatus::Active->value);
+        $validStatuses = [ProspectStatus::Active->value, ProspectStatus::Backlog->value, ProspectStatus::Archived->value];
 
-        if (! in_array($status, [Prospect::STATUS_ACTIVE, Prospect::STATUS_BACKLOG, Prospect::STATUS_ARCHIVED], true)) {
-            $status = Prospect::STATUS_ACTIVE;
+        if (! in_array($status, $validStatuses, true)) {
+            $status = ProspectStatus::Active->value;
         }
 
         $query = Prospect::query()
@@ -123,7 +126,7 @@ class ProspectController extends Controller
 
         $prospect = new Prospect;
         $this->fillFromData($prospect, $data, $requestedOwner ?? $request->user()->id);
-        $prospect->status = Prospect::STATUS_ACTIVE;
+        $prospect->status = ProspectStatus::Active;
         $prospect->stage_key = 'novo';
         $prospect->source = $data['source'] ?? 'manual';
 
@@ -315,7 +318,7 @@ class ProspectController extends Controller
             $attributes['last_contact_at'] = now();
             $attributes['next_action_at'] = now()->addDay();
         } elseif ($outcome === CallOutcome::NoShow) {
-            $attributes['status'] = Prospect::STATUS_BACKLOG;
+            $attributes['status'] = ProspectStatus::Backlog;
             $attributes['reactivation_status'] = Prospect::REACTIVATION_QUEUED;
             $attributes['next_action_at'] = now()->addDays(2);
         } elseif ($outcome === CallOutcome::Rescheduled) {

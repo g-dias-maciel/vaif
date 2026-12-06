@@ -2,6 +2,8 @@
 
 namespace App\Services\Sales;
 
+use App\Enums\ProspectStatus;
+
 use App\Models\Artist;
 use App\Models\Prospect;
 use App\Models\ProspectActivity;
@@ -244,7 +246,7 @@ class NotionPipelineImporter
             'whatsapp_raw' => $data['whatsapp'],
             'instagram' => $data['instagram'],
             'email' => $data['email'],
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'ganho',
             'artist_id' => $artist->id,
             'handoff_at' => $prospect->handoff_at ?? now(),
@@ -297,7 +299,7 @@ class NotionPipelineImporter
 
         if ($isNew) {
             $prospect = new Prospect;
-            $prospect->status = Prospect::STATUS_BACKLOG;
+            $prospect->status = ProspectStatus::Backlog;
             $prospect->source = 'notion';
 
             if ($ownerId !== null) {

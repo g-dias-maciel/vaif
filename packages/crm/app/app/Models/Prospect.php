@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CallOutcome;
 use App\Enums\ContractStatus;
+use App\Enums\ProspectStatus;
 use App\Enums\RevenueBand;
 use App\Enums\StageKey;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,22 +23,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Prospect extends Model
 {
     use HasUuids;
-
-    public const STATUS_ACTIVE = 'active';
-
-    public const STATUS_BACKLOG = 'backlog';
-
-    public const STATUS_ARCHIVED = 'archived';
-
-    public const BAND_FULL_SERVICE = 'full_service';
-
-    public const BAND_RETAINER = 'retainer';
-
-    public const BAND_ENTRY = 'entry';
-
-    public const BAND_NURTURE = 'nurture';
-
-    public const BAND_UNKNOWN = 'unknown';
 
     // Lifecycle of a lead in the reactivation pool.
     public const REACTIVATION_QUEUED = 'queued';
@@ -135,6 +120,7 @@ class Prospect extends Model
         'score' => 'integer',
         'stage_key' => StageKey::class,
         'call_outcome' => CallOutcome::class,
+        'status' => ProspectStatus::class,
         'revenue_band' => RevenueBand::class,
         'booked_call_at' => 'datetime',
         'call_outcome_at' => 'datetime',
@@ -201,17 +187,17 @@ class Prospect extends Model
 
     public function scopeActive(Builder $query): Builder
     {
-        return $query->where('status', self::STATUS_ACTIVE);
+        return $query->where('status', ProspectStatus::Active->value);
     }
 
     public function scopeBacklog(Builder $query): Builder
     {
-        return $query->where('status', self::STATUS_BACKLOG);
+        return $query->where('status', ProspectStatus::Backlog->value);
     }
 
     public function scopeArchived(Builder $query): Builder
     {
-        return $query->where('status', self::STATUS_ARCHIVED);
+        return $query->where('status', ProspectStatus::Archived->value);
     }
 
     /**
@@ -219,7 +205,7 @@ class Prospect extends Model
      */
     public function scopeDueCalls(Builder $query, int $days = 2): Builder
     {
-        return $query->where('status', self::STATUS_ACTIVE)
+        return $query->where('status', ProspectStatus::Active->value)
             ->whereNotNull('booked_call_at')
             ->whereBetween('booked_call_at', [now()->startOfDay(), now()->addDays($days)->endOfDay()])
             ->orderBy('booked_call_at');
@@ -230,7 +216,7 @@ class Prospect extends Model
      */
     public function scopeDueFollowUps(Builder $query): Builder
     {
-        return $query->where('status', self::STATUS_ACTIVE)
+        return $query->where('status', ProspectStatus::Active->value)
             ->whereNotNull('next_action_at')
             ->where('next_action_at', '<=', now()->endOfDay())
             ->orderByDesc('score');
@@ -241,7 +227,7 @@ class Prospect extends Model
      */
     public function scopeAwaitingOutcome(Builder $query): Builder
     {
-        return $query->where('status', self::STATUS_ACTIVE)
+        return $query->where('status', ProspectStatus::Active->value)
             ->whereNotNull('booked_call_at')
             ->where('booked_call_at', '<', now())
             ->whereNull('call_outcome')
@@ -253,7 +239,7 @@ class Prospect extends Model
      */
     public function scopeStuck(Builder $query, int $days = 7): Builder
     {
-        return $query->where('status', self::STATUS_ACTIVE)
+        return $query->where('status', ProspectStatus::Active->value)
             ->whereIn('stage_key', [StageKey::Qualificado->value, StageKey::CallRealizada->value, StageKey::Proposta->value])
             ->where('updated_at', '<', now()->subDays($days))
             ->orderByDesc('score');
@@ -264,7 +250,7 @@ class Prospect extends Model
      */
     public function scopeCold(Builder $query, int $days = 30): Builder
     {
-        return $query->whereIn('status', [self::STATUS_BACKLOG, self::STATUS_ARCHIVED])
+        return $query->whereIn('status', [ProspectStatus::Backlog->value, ProspectStatus::Archived->value])
             ->where(function (Builder $q) use ($days) {
                 $q->whereNull('last_contact_at')
                     ->orWhere('last_contact_at', '<', now()->subDays($days));
@@ -274,17 +260,17 @@ class Prospect extends Model
 
     public function isActive(): bool
     {
-        return $this->status === self::STATUS_ACTIVE;
+        return $this->status === ProspectStatus::Active;
     }
 
     public function isBacklog(): bool
     {
-        return $this->status === self::STATUS_BACKLOG;
+        return $this->status === ProspectStatus::Backlog;
     }
 
     public function isArchived(): bool
     {
-        return $this->status === self::STATUS_ARCHIVED;
+        return $this->status === ProspectStatus::Archived;
     }
 
     public function callOutcomeLabel(): ?string
@@ -389,38 +375,29 @@ class Prospect extends Model
 
     public function statusLabel(): string
     {
-        return match ($this->status) {
-            self::STATUS_ACTIVE => 'Ativo',
-            self::STATUS_BACKLOG => 'Backlog',
-            self::STATUS_ARCHIVED => 'Arquivado',
-            default => ucfirst((string) $this->status),
-        };
+        return $this->status?->label() ?? '—';
     }
 
     public function statusTone(): string
     {
-        return match ($this->status) {
-            self::STATUS_ACTIVE => 'ok',
-            self::STATUS_BACKLOG => 'pending',
-            default => 'muted',
-        };
+        return $this->status?->tone() ?? 'muted';
     }
 
     /**
      * Revenue band used to route the offer:
      * full service >= R$75k, retainer >= R$15k, 697 >= R$4k, nurture below.
      */
-    public static function bandForCents(?int $revenueCents): string
+    public static function bandForCents(?int $revenueCents): RevenueBand
     {
         if ($revenueCents === null || $revenueCents <= 0) {
-            return self::BAND_UNKNOWN;
+            return RevenueBand::Unknown;
         }
 
         return match (true) {
-            $revenueCents >= self::FULL_SERVICE_THRESHOLD_CENTS => self::BAND_FULL_SERVICE,
-            $revenueCents >= self::RETAINER_THRESHOLD_CENTS => self::BAND_RETAINER,
-            $revenueCents >= self::ENTRY_THRESHOLD_CENTS => self::BAND_ENTRY,
-            default => self::BAND_NURTURE,
+            $revenueCents >= self::FULL_SERVICE_THRESHOLD_CENTS => RevenueBand::FullService,
+            $revenueCents >= self::RETAINER_THRESHOLD_CENTS => RevenueBand::Retainer,
+            $revenueCents >= self::ENTRY_THRESHOLD_CENTS => RevenueBand::Entry,
+            default => RevenueBand::Nurture,
         };
     }
 

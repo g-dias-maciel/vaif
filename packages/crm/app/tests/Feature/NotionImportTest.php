@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+
 use App\Models\Artist;
 use App\Models\Prospect;
 use App\Models\ProspectActivity;
@@ -47,7 +49,7 @@ class NotionImportTest extends TestCase
         $existing = Prospect::create([
             'name' => 'Cliente Promovido',
             'whatsapp_e164' => '+5511900000009',
-            'status' => Prospect::STATUS_BACKLOG,
+            'status' => ProspectStatus::Backlog,
             'source' => 'calculadora',
             'owner_id' => $sales->id,
             'notes' => 'nota preservada',

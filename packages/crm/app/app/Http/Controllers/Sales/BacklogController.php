@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Sales;
 
+use App\Enums\ProspectStatus;
+
 use App\Enums\CallOutcome;
 use App\Http\Controllers\Controller;
 use App\Models\Prospect;
@@ -20,7 +22,7 @@ class BacklogController extends Controller
     {
         Gate::authorize('viewAny', Prospect::class);
 
-        $query = Prospect::whereIn('status', [Prospect::STATUS_BACKLOG, Prospect::STATUS_ARCHIVED])
+        $query = Prospect::whereIn('status', [ProspectStatus::Backlog->value, ProspectStatus::Archived->value])
             ->with(['owner', 'stage', 'activeContract']);
 
         if ($band = $request->query('band')) {
@@ -65,7 +67,7 @@ class BacklogController extends Controller
             ->limit(300)
             ->get();
 
-        $sources = Prospect::whereIn('status', [Prospect::STATUS_BACKLOG, Prospect::STATUS_ARCHIVED])
+        $sources = Prospect::whereIn('status', [ProspectStatus::Backlog->value, ProspectStatus::Archived->value])
             ->select('source')
             ->distinct()
             ->orderBy('source')
@@ -92,7 +94,7 @@ class BacklogController extends Controller
         $from = $prospect->status;
 
         $prospect->update([
-            'status' => Prospect::STATUS_ACTIVE,
+            'status' => ProspectStatus::Active,
             'stage_key' => 'novo',
             'reactivation_status' => Prospect::REACTIVATION_REACTIVATED,
             'next_action_at' => now()->addDay(),

@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\ProspectStatus;
+
 use App\Enums\ExpenseCategory;
 use App\Enums\ExpenseRecurrence;
 use App\Enums\ExpenseStatus;
@@ -496,7 +498,7 @@ class ImportNotionFinance extends Command
             'whatsapp_e164' => $phone,
             'email' => $email !== '' ? $email : null,
             'instagram' => $instagram,
-            'status' => Prospect::STATUS_ARCHIVED,
+            'status' => ProspectStatus::Archived,
             'source' => 'notion_finance',
             'legacy_notion_id' => $clientId !== '' ? $clientId : null,
             'legacy_status' => 'finance_import',

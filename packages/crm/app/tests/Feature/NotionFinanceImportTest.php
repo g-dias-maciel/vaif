@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProspectStatus;
+
 use App\Enums\ExpenseCategory;
 use App\Enums\ExpenseStatus;
 use App\Enums\InvoiceStatus;
@@ -38,7 +40,7 @@ class NotionFinanceImportTest extends TestCase
             'name' => 'Cliente Pago',
             'whatsapp_e164' => '+5511900000001',
             'email' => 'pago@example.com',
-            'status' => Prospect::STATUS_BACKLOG,
+            'status' => ProspectStatus::Backlog,
             'source' => 'notion',
         ]);
 
@@ -46,7 +48,7 @@ class NotionFinanceImportTest extends TestCase
             'name' => 'Cliente Não Pago',
             'whatsapp_e164' => '+5511900000002',
             'email' => 'nao-pago@example.com',
-            'status' => Prospect::STATUS_BACKLOG,
+            'status' => ProspectStatus::Backlog,
             'source' => 'notion',
         ]);
 
@@ -54,7 +56,7 @@ class NotionFinanceImportTest extends TestCase
             'name' => 'Cliente Instagram Antigo',
             'whatsapp_e164' => '+5511900000004',
             'instagram' => 'instagrammatch',
-            'status' => Prospect::STATUS_BACKLOG,
+            'status' => ProspectStatus::Backlog,
             'source' => 'notion',
         ]);
     }
@@ -107,7 +109,7 @@ class NotionFinanceImportTest extends TestCase
         ]);
 
         $placeholder = Prospect::where('name', 'Cliente Sem Contato')->firstOrFail();
-        $this->assertSame(Prospect::STATUS_ARCHIVED, $placeholder->status);
+        $this->assertSame(ProspectStatus::Archived, $placeholder->status);
         $this->assertStringStartsWith('+550000000', $placeholder->whatsapp_e164);
         $this->assertContains('sem_telefone_notion', $placeholder->import_flags);
 
