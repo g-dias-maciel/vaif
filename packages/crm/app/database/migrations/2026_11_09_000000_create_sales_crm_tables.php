@@ -57,7 +57,7 @@ return new class extends Migration
                 ['key' => 'call_agendada', 'label_pt' => 'Call agendada', 'sort_order' => 30, 'is_open' => true, 'is_won' => false, 'is_lost' => false],
                 ['key' => 'call_realizada', 'label_pt' => 'Call realizada', 'sort_order' => 40, 'is_open' => true, 'is_won' => false, 'is_lost' => false],
                 ['key' => 'proposta', 'label_pt' => 'Proposta', 'sort_order' => 50, 'is_open' => true, 'is_won' => false, 'is_lost' => false],
-                ['key' => 'ganho', 'label_pt' => 'Ganho', 'sort_order' => 60, 'is_open' => false, 'is_won' => true, 'is_lost' => false],
+                ['key' => 'ganho', 'label_pt' => 'Adquirido', 'sort_order' => 60, 'is_open' => false, 'is_won' => true, 'is_lost' => false],
                 ['key' => 'perdido', 'label_pt' => 'Perdido', 'sort_order' => 70, 'is_open' => false, 'is_won' => false, 'is_lost' => true],
                 ['key' => 'nutricao', 'label_pt' => 'Nutrição', 'sort_order' => 80, 'is_open' => true, 'is_won' => false, 'is_lost' => false],
             ]);

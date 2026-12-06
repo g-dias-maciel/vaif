@@ -71,8 +71,12 @@ class ProspectController extends Controller
         $owners = User::whereIn('role', [User::ROLE_SALES, User::ROLE_STAFF])->orderBy('name')->get();
         $bands = Prospect::bandLabels();
 
-        // Kanban columns: open stages only. Won/lost are outcomes, not columns.
-        $columns = $stages->where('is_open', true)->values();
+        // Kanban columns: open stages, with the won stage ("Adquirido")
+        // rendered last so signed leads stay visible before Finance.
+        $columns = $stages
+            ->filter(fn (ProspectStage $stage) => $stage->is_open || $stage->is_won)
+            ->sortBy(fn (ProspectStage $stage) => ($stage->is_won ? 1 : 0) * 1000 + $stage->sort_order)
+            ->values();
         $grouped = $prospects->groupBy('stage_key');
 
         return view('sales.pipeline', compact(

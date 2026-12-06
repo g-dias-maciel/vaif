@@ -52,7 +52,8 @@ class SalesPagesTest extends TestCase
             ->assertSee('Call agendada')
             ->assertSee('Call realizada')
             ->assertSee('Proposta')
-            ->assertSee('Nutrição');
+            ->assertSee('Nutrição')
+            ->assertSee('Adquirido');
     }
 
     public function test_pipeline_list_view_renders_the_table(): void
@@ -78,7 +79,7 @@ class SalesPagesTest extends TestCase
         $this->assertSame('qualificado', $active->fresh()->stage_key);
     }
 
-    public function test_kanban_does_not_show_won_clients(): void
+    public function test_kanban_shows_won_clients_in_the_acquired_column(): void
     {
         $this->seedPipeline();
 
@@ -92,7 +93,8 @@ class SalesPagesTest extends TestCase
         $this->actingAs($this->sales)
             ->get('/sales/pipeline')
             ->assertOk()
-            ->assertDontSee('Cliente Ganho Kanban');
+            ->assertSee('Adquirido')
+            ->assertSee('Cliente Ganho Kanban');
     }
 
     public function test_pipeline_lists_active_prospects_only(): void

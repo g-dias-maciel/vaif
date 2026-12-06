@@ -53,7 +53,7 @@ values
   ('call_agendada', 'Call agendada',     30, true,  false, false),
   ('call_realizada','Call realizada',    40, true,  false, false),
   ('proposta',      'Proposta',          50, true,  false, false),
-  ('ganho',         'Ganho',             60, false, true,  false),
+  ('ganho',         'Adquirido',        60, false, true,  false),
   ('perdido',       'Perdido',           70, false, false, true),
   ('nutricao',      'Nutrição',          80, true,  false, false)
 on conflict (key) do update set

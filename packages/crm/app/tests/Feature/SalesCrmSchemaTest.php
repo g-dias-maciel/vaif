@@ -29,6 +29,11 @@ class SalesCrmSchemaTest extends TestCase
         ], $keys);
     }
 
+    public function test_won_stage_is_labelled_adquirido(): void
+    {
+        $this->assertSame('Adquirido', ProspectStage::whereKey('ganho')->value('label_pt'));
+    }
+
     public function test_revenue_bands_follow_the_offer_boundaries(): void
     {
         $this->assertSame(Prospect::BAND_UNKNOWN, Prospect::bandForCents(null));
