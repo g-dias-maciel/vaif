@@ -2,15 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ReactivationStatus;
-
-use App\Enums\ProspectStatus;
-
 use App\Enums\CallOutcome;
+use App\Enums\ProspectStatus;
+use App\Enums\ReactivationStatus;
 use App\Models\Campaign;
 use App\Models\Prospect;
+use App\Models\ProspectActivity;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class SalesPagesTest extends TestCase
@@ -249,7 +249,7 @@ class SalesPagesTest extends TestCase
         $this->assertNotNull($prospect->last_contact_at);
     }
 
-    public function test_draft_is_suggest_only_and_never_sent(): void
+    public function test_draft_page_offers_rotation_and_gated_send(): void
     {
         $prospect = $this->prospectWithPastCall();
 
@@ -258,7 +258,90 @@ class SalesPagesTest extends TestCase
             ->assertOk()
             ->assertSee('Sugestão de mensagem')
             ->assertSee($prospect->name)
-            ->assertSee('não é enviada automaticamente');
+            ->assertSee('Gerar outra')
+            ->assertSee('Enviar pelo WhatsApp')
+            ->assertSee('Revise a mensagem antes de enviar')
+            ->assertSee('O envio direto fica bloqueado');
+
+        $prospect->update(['chat_started_at' => now()]);
+
+        $this->actingAs($this->sales)
+            ->get(route('sales.prospects.draft', ['prospect' => $prospect, 'kind' => 'no_show']))
+            ->assertOk()
+            ->assertSee('o envio direto está liberado');
+    }
+
+    public function test_send_draft_is_blocked_without_chat_history(): void
+    {
+        Http::fake();
+
+        $prospect = $this->prospectWithPastCall();
+
+        $this->actingAs($this->sales)
+            ->post(route('sales.prospects.draft.send', $prospect), [
+                'kind' => 'no_show',
+                'message' => 'Oi, tudo bem?',
+            ])
+            ->assertRedirect(route('sales.prospects.draft', ['prospect' => $prospect, 'kind' => 'no_show']))
+            ->assertSessionHas('error');
+
+        Http::assertNothingSent();
+        $this->assertDatabaseMissing('prospect_activities', [
+            'prospect_id' => $prospect->id,
+            'title' => 'Mensagem enviada pelo WhatsApp',
+        ]);
+    }
+
+    public function test_send_draft_is_blocked_when_waha_has_no_conversation(): void
+    {
+        config(['transport.waha_url' => 'https://waha.test']);
+        Http::fake([
+            'waha.test/api/default/chats/*/messages*' => Http::response([], 200),
+        ]);
+
+        $prospect = $this->prospectWithPastCall();
+        $prospect->update(['chat_started_at' => now()]);
+
+        $this->actingAs($this->sales)
+            ->post(route('sales.prospects.draft.send', $prospect), [
+                'kind' => 'no_show',
+                'message' => 'Oi, tudo bem?',
+            ])
+            ->assertSessionHas('error');
+
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/api/sendText'));
+    }
+
+    public function test_send_draft_sends_through_waha_when_chat_exists(): void
+    {
+        config(['transport.waha_url' => 'https://waha.test']);
+        Http::fake([
+            'waha.test/api/default/chats/*/messages*' => Http::response([['id' => 'm1']], 200),
+            'waha.test/api/sendText' => Http::response(['id' => 'm2'], 200),
+        ]);
+
+        $prospect = $this->prospectWithPastCall();
+        $prospect->update(['chat_started_at' => now()]);
+
+        $this->actingAs($this->sales)
+            ->post(route('sales.prospects.draft.send', $prospect), [
+                'kind' => 'no_show',
+                'message' => 'Oi, tudo bem?',
+            ])
+            ->assertSessionHas('status');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/api/sendText')
+            && $request['session'] === 'default'
+            && $request['chatId'] === '5511999990300@c.us'
+            && $request['text'] === 'Oi, tudo bem?');
+
+        $this->assertDatabaseHas('prospect_activities', [
+            'prospect_id' => $prospect->id,
+            'type' => ProspectActivity::TYPE_WHATSAPP,
+            'title' => 'Mensagem enviada pelo WhatsApp',
+            'body' => 'Oi, tudo bem?',
+        ]);
+        $this->assertNotNull($prospect->fresh()->last_contact_at);
     }
 
     public function test_backlog_reactivates_an_archived_lead(): void

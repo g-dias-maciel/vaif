@@ -2,11 +2,9 @@
 
 namespace App\Http\Controllers\Sales;
 
-use App\Enums\ReactivationStatus;
-
-use App\Enums\ProspectStatus;
-
 use App\Enums\CallOutcome;
+use App\Enums\ProspectStatus;
+use App\Enums\ReactivationStatus;
 use App\Enums\StageKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Sales\HandoffRequest;
@@ -370,32 +368,95 @@ class ProspectController extends Controller
     }
 
     /**
-     * Suggest-only outreach draft. Renders a copy-paste message; it is never
-     * sent from here.
+     * Suggest-only outreach draft. Staff can rotate the suggestion, edit it
+     * and — only when the number already has a WhatsApp thread — send it
+     * through WAHA from here.
      */
     public function draft(Request $request, Prospect $prospect, OutreachDrafter $drafter): View
     {
         Gate::authorize('view', $prospect);
 
         $kind = (string) $request->query('kind', OutreachDrafter::REACTIVATION);
-        $allowed = [
-            OutreachDrafter::REMINDER,
-            OutreachDrafter::NO_SHOW,
-            OutreachDrafter::RESCHEDULE,
-            OutreachDrafter::REACTIVATION,
-            OutreachDrafter::SECOND_CALL,
-        ];
 
-        if (! in_array($kind, $allowed, true)) {
+        if (! in_array($kind, OutreachDrafter::KINDS, true)) {
             $kind = OutreachDrafter::REACTIVATION;
         }
+
+        $variant = max(0, (int) $request->query('variant', 0));
 
         return view('sales.draft', [
             'prospect' => $prospect,
             'kind' => $kind,
-            'message' => $drafter->suggest($prospect, $kind),
+            'variant' => $variant,
+            'message' => $drafter->suggest($prospect, $kind, $variant),
             'chatStarted' => $prospect->hasChatStarted(),
         ]);
+    }
+
+    /**
+     * Send a reviewed suggestion through the sales WAHA session. Refuses
+     * unless WAHA confirms a conversation already exists with the number:
+     * cold outbound is the main ban risk.
+     */
+    public function sendDraft(Request $request, Prospect $prospect, WahaService $waha): RedirectResponse
+    {
+        Gate::authorize('update', $prospect);
+        $this->ensureCanWork($request, $prospect);
+
+        $data = $request->validate([
+            'message' => ['required', 'string', 'max:4000'],
+            'kind' => ['nullable', 'string', 'in:'.implode(',', OutreachDrafter::KINDS)],
+            'variant' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $kind = $data['kind'] ?? OutreachDrafter::REACTIVATION;
+        $variant = (int) ($data['variant'] ?? 0);
+        $params = ['prospect' => $prospect, 'kind' => $kind];
+
+        if ($variant > 0) {
+            $params['variant'] = $variant;
+        }
+
+        $back = redirect()->route('sales.prospects.draft', $params);
+
+        if (! $prospect->hasChatStarted()) {
+            return $back->with('error', 'Este número ainda não tem conversa no WhatsApp. Use "Ver conversa" antes de enviar, para não arriscar bloqueio.');
+        }
+
+        $session = (string) config('crm.sales_whatsapp_session', 'default');
+        $digits = preg_replace('/\D+/', '', (string) $prospect->whatsapp_e164) ?? '';
+
+        if ($session === '' || $digits === '') {
+            return $back->with('error', 'Número de WhatsApp inválido para este lead.');
+        }
+
+        if ($waha->sessionHasConversation($session, $digits) !== true) {
+            return $back->with('error', 'Nenhuma conversa encontrada no WhatsApp. Abra o contato manualmente para não arriscar bloqueio.');
+        }
+
+        if (! $waha->sendTextToSession($session, $digits.'@c.us', $data['message'])) {
+            return $back->with('error', 'Não foi possível enviar pelo WhatsApp agora. Tente novamente.');
+        }
+
+        $prospect->forceFill([
+            'chat_started_at' => $prospect->chat_started_at ?? now(),
+            'last_contact_at' => now(),
+        ])->save();
+
+        $prospect->activities()->create([
+            'user_id' => $request->user()->id,
+            'type' => ProspectActivity::TYPE_WHATSAPP,
+            'title' => 'Mensagem enviada pelo WhatsApp',
+            'body' => $data['message'],
+            'metadata' => [
+                'session' => $session,
+                'chat_id' => $digits.'@c.us',
+                'source' => 'suggested',
+            ],
+            'completed_at' => now(),
+        ]);
+
+        return $back->with('status', 'Mensagem enviada pelo WhatsApp.');
     }
 
     /**
