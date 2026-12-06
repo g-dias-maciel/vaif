@@ -436,6 +436,24 @@
         .btn--icon.is-active:hover { color: var(--gold); background: rgba(212,176,76,0.10); }
         .btn--whatsapp { background: #25D366; color: #0A0A0A; border: none; text-align: center; }
         .btn--whatsapp:hover { background: #1fb855; opacity: 1; }
+
+        /* ---- Pagination ---- */
+        .pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .pagination__summary { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.04em; }
+        .pagination__links { display: flex; align-items: center; gap: 4px; }
+        .pagination__item {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 30px; height: 30px; padding: 0 8px; border: 1px solid var(--border);
+            border-radius: 8px; color: var(--ink); background: transparent;
+            text-decoration: none; font-size: 0.72rem; font-weight: 600; font-family: 'Montserrat', sans-serif;
+        }
+        .pagination__item svg {
+            width: 14px; height: 14px; fill: none; stroke: currentColor;
+            stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+        }
+        .pagination__item:hover { border-color: var(--gold); color: var(--gold); }
+        .pagination__item.is-active { background: var(--gold); color: #0A0A0A; border-color: var(--gold); }
+        .pagination__item.is-disabled { opacity: 0.4; cursor: default; }
         .menu { position: relative; display: inline-block; }
         .menu__panel {
             position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 210px;
