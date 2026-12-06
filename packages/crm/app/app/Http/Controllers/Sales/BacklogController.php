@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Sales;
 
+use App\Enums\CallOutcome;
 use App\Http\Controllers\Controller;
 use App\Models\Prospect;
 use Illuminate\Http\RedirectResponse;
@@ -72,9 +73,9 @@ class BacklogController extends Controller
 
         $bands = Prospect::bandLabels();
         $outcomes = [
-            Prospect::CALL_OUTCOME_NO_SHOW => 'Não compareceu',
-            Prospect::CALL_OUTCOME_CANCELLED => 'Cancelou',
-            Prospect::CALL_OUTCOME_RESCHEDULED => 'Reagendou',
+            CallOutcome::NoShow->value => CallOutcome::NoShow->label(),
+            CallOutcome::Cancelled->value => CallOutcome::Cancelled->label(),
+            CallOutcome::Rescheduled->value => CallOutcome::Rescheduled->label(),
         ];
 
         return view('sales.backlog', compact('prospects', 'sources', 'bands', 'outcomes'));

@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Carbon\Carbon;
+use App\Enums\ContractPlan;
+use App\Enums\ContractStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -178,35 +180,16 @@ class ProspectContract extends Model
 
     public function planLabel(): string
     {
-        return match ($this->plan) {
-            self::PLAN_MENSAL => 'Mensal',
-            self::PLAN_MONTHLY_2K => 'Mensal 2K',
-            self::PLAN_SEMESTRAL => 'Semestral',
-            self::PLAN_TWELVE_MONTHS => '12 meses',
-            self::PLAN_FULL_SERVICE => 'Full service',
-            self::PLAN_MEMBERS_AREA => 'Área de membros (697)',
-            default => ucfirst((string) $this->plan),
-        };
+        return ContractPlan::tryFrom((string) $this->plan)?->label() ?? ucfirst((string) $this->plan);
     }
 
     public function statusLabel(): string
     {
-        return match ($this->status) {
-            self::STATUS_DRAFT => 'Rascunho',
-            self::STATUS_ACTIVE => 'Ativo',
-            self::STATUS_ENDED => 'Encerrado',
-            self::STATUS_CHURNED => 'Churn',
-            default => ucfirst((string) $this->status),
-        };
+        return ContractStatus::tryFrom((string) $this->status)?->label() ?? ucfirst((string) $this->status);
     }
 
     public function statusTone(): string
     {
-        return match ($this->status) {
-            self::STATUS_ACTIVE => 'ok',
-            self::STATUS_DRAFT => 'pending',
-            self::STATUS_CHURNED => 'danger',
-            default => 'muted',
-        };
+        return ContractStatus::tryFrom((string) $this->status)?->tone() ?? 'muted';
     }
 }

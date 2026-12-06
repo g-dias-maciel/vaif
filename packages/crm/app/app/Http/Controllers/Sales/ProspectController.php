@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Sales;
 
+use App\Enums\CallOutcome;
 use App\Enums\StageKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Sales\HandoffRequest;
@@ -296,28 +297,28 @@ class ProspectController extends Controller
             'outcome' => ['required', 'in:attended,no_show,rescheduled,cancelled'],
         ]);
 
-        $outcome = $data['outcome'];
+        $outcome = CallOutcome::from($data['outcome']);
         $attributes = [
-            'call_outcome' => $outcome,
+            'call_outcome' => $outcome->value,
             'call_outcome_at' => now(),
         ];
 
         $title = match ($outcome) {
-            Prospect::CALL_OUTCOME_ATTENDED => 'Call realizada',
-            Prospect::CALL_OUTCOME_NO_SHOW => 'Não compareceu — enviado para reativação',
-            Prospect::CALL_OUTCOME_RESCHEDULED => 'Call reagendada',
+            CallOutcome::Attended => 'Call realizada',
+            CallOutcome::NoShow => 'Não compareceu — enviado para reativação',
+            CallOutcome::Rescheduled => 'Call reagendada',
             default => 'Call cancelada',
         };
 
-        if ($outcome === Prospect::CALL_OUTCOME_ATTENDED) {
+        if ($outcome === CallOutcome::Attended) {
             $attributes['stage_key'] = 'call_realizada';
             $attributes['last_contact_at'] = now();
             $attributes['next_action_at'] = now()->addDay();
-        } elseif ($outcome === Prospect::CALL_OUTCOME_NO_SHOW) {
+        } elseif ($outcome === CallOutcome::NoShow) {
             $attributes['status'] = Prospect::STATUS_BACKLOG;
             $attributes['reactivation_status'] = Prospect::REACTIVATION_QUEUED;
             $attributes['next_action_at'] = now()->addDays(2);
-        } elseif ($outcome === Prospect::CALL_OUTCOME_RESCHEDULED) {
+        } elseif ($outcome === CallOutcome::Rescheduled) {
             $attributes['next_action_at'] = now()->addDays(2);
         } else {
             $attributes['next_action_at'] = now()->addDays(3);
@@ -329,7 +330,7 @@ class ProspectController extends Controller
             'user_id' => $request->user()->id,
             'type' => ProspectActivity::TYPE_STAGE_CHANGE,
             'title' => $title,
-            'metadata' => ['outcome' => $outcome],
+            'metadata' => ['outcome' => $outcome->value],
             'completed_at' => now(),
         ]);
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Sales;
 
+use App\Enums\CallOutcome;
 use App\Http\Controllers\Controller;
 use App\Models\Prospect;
 use App\Models\User;
@@ -22,7 +23,7 @@ class SalesDashboardController extends Controller
         Gate::authorize('viewAny', Prospect::class);
 
         $callsToday = Prospect::dueCalls(2)->count();
-        $noShows = Prospect::where('call_outcome', Prospect::CALL_OUTCOME_NO_SHOW)->count();
+        $noShows = Prospect::where('call_outcome', CallOutcome::NoShow->value)->count();
         $proposals = Prospect::active()->where('stage_key', 'proposta')->count();
         $owners = User::whereIn('role', [User::ROLE_SALES, User::ROLE_STAFF])->orderBy('name')->get();
 

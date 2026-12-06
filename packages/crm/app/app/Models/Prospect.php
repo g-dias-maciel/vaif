@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CallOutcome;
+use App\Enums\RevenueBand;
 use App\Enums\StageKey;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -36,17 +37,6 @@ class Prospect extends Model
     public const BAND_NURTURE = 'nurture';
 
     public const BAND_UNKNOWN = 'unknown';
-
-    // Outcome of a booked sales call (the cockpit's daily queue).
-    public const CALL_OUTCOME_SCHEDULED = 'scheduled';
-
-    public const CALL_OUTCOME_ATTENDED = 'attended';
-
-    public const CALL_OUTCOME_NO_SHOW = 'no_show';
-
-    public const CALL_OUTCOME_RESCHEDULED = 'rescheduled';
-
-    public const CALL_OUTCOME_CANCELLED = 'cancelled';
 
     // Lifecycle of a lead in the reactivation pool.
     public const REACTIVATION_QUEUED = 'queued';
@@ -488,18 +478,12 @@ class Prospect extends Model
      */
     public static function bandLabels(): array
     {
-        return [
-            self::BAND_FULL_SERVICE => 'Full service',
-            self::BAND_RETAINER => 'Retainer',
-            self::BAND_ENTRY => '697',
-            self::BAND_NURTURE => 'Nutrição',
-            self::BAND_UNKNOWN => 'Sem dado',
-        ];
+        return RevenueBand::options();
     }
 
     public function bandLabel(): string
     {
-        return self::bandLabels()[$this->revenue_band] ?? 'Sem dado';
+        return RevenueBand::tryFrom((string) $this->revenue_band)?->label() ?? 'Sem dado';
     }
 
     public function revenueLabel(): string

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CallOutcome;
 use App\Models\Campaign;
 use App\Models\Prospect;
 use App\Models\User;
@@ -224,7 +225,7 @@ class SalesPagesTest extends TestCase
         $prospect->refresh();
 
         $this->assertTrue($prospect->isBacklog());
-        $this->assertSame(Prospect::CALL_OUTCOME_NO_SHOW, $prospect->call_outcome?->value);
+        $this->assertSame(CallOutcome::NoShow, $prospect->call_outcome);
         $this->assertSame(Prospect::REACTIVATION_QUEUED, $prospect->reactivation_status);
         $this->assertNotNull($prospect->call_outcome_at);
     }
@@ -239,7 +240,7 @@ class SalesPagesTest extends TestCase
 
         $prospect->refresh();
 
-        $this->assertSame(Prospect::CALL_OUTCOME_ATTENDED, $prospect->call_outcome?->value);
+        $this->assertSame(CallOutcome::Attended, $prospect->call_outcome);
         $this->assertSame('call_realizada', $prospect->stage_key?->value);
         $this->assertNotNull($prospect->last_contact_at);
     }
