@@ -226,6 +226,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/clients', [FinanceDashboardController::class, 'clients'])->name('clients');
         Route::get('/clients/{prospect}', [FinanceClientController::class, 'show'])->name('clients.show');
         Route::post('/clients/{prospect}/remind', [FinanceClientController::class, 'remind'])->name('clients.remind');
+        Route::delete('/clients/{prospect}', [FinanceClientController::class, 'destroy'])->name('clients.destroy');
         Route::get('/months', [FinanceMonthlyController::class, 'index'])->name('months');
         Route::post('/months/distribution', [FinanceDistributionController::class, 'store'])->name('months.distribution');
 

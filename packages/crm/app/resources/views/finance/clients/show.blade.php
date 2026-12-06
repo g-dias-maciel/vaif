@@ -49,6 +49,12 @@
             @else
                 <a href="{{ route('finance.contracts.create', ['prospect' => $prospect, 'return_to' => url()->full()]) }}" class="btn btn--small">Vincular contrato</a>
             @endif
+
+            <form method="post" action="{{ route('finance.clients.destroy', $prospect) }}" onsubmit="return confirm('Excluir este cliente? Só é possível excluir clientes sem faturas ou pagamentos. Esta ação não pode ser desfeita.');">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn btn--ghost btn--small" style="color:#fca5a5;border-color:rgba(252,165,165,.45);">Excluir cliente</button>
+            </form>
         </div>
     </div>
 

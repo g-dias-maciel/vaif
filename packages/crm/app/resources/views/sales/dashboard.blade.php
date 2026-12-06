@@ -61,7 +61,7 @@
                     <thead>
                         <tr>
                             <th>Prospect</th>
-                            <th>Banda</th>
+                            <th>Produto indicado</th>
                             <th>Score</th>
                             <th>Receita</th>
                             <th>Quando</th>

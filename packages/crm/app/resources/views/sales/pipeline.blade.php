@@ -35,7 +35,7 @@
         </select>
 
         <select name="band">
-            <option value="">Todas as bandas</option>
+            <option value="">Todos os produtos</option>
             @foreach ($bands as $key => $label)
                 <option value="{{ $key }}" @selected(request('band') === $key)>{{ $label }}</option>
             @endforeach
@@ -59,7 +59,7 @@
             <thead>
                 <tr>
                     <th>Prospect</th>
-                    <th>Banda</th>
+                    <th>Produto indicado</th>
                     <th>Receita</th>
                     <th>Estágio</th>
                     <th>Dono</th>

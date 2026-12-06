@@ -25,7 +25,7 @@
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Buscar por nome ou Instagram">
 
         <select name="band">
-            <option value="">Todas as bandas</option>
+            <option value="">Todos os produtos</option>
             @foreach ($bands as $key => $label)
                 <option value="{{ $key }}" @selected(request('band') === $key)>{{ $label }}</option>
             @endforeach
@@ -61,7 +61,7 @@
             <thead>
                 <tr>
                     <th>Prospect</th>
-                    <th>Banda</th>
+                    <th>Produto indicado</th>
                     <th>Receita</th>
                     <th>Resultado</th>
                     <th>Último contato</th>
