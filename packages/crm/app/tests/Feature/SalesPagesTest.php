@@ -208,6 +208,60 @@ class SalesPagesTest extends TestCase
             ->assertSee('Cliente · Semestral');
     }
 
+    public function test_staff_can_delete_a_lead(): void
+    {
+        $staff = User::create([
+            'name' => 'Staff',
+            'email' => 'staff-delete@vaif.test',
+            'password' => 'password-123',
+            'role' => User::ROLE_STAFF,
+        ]);
+
+        $lead = Prospect::create([
+            'name' => 'Lead Descartável',
+            'whatsapp_e164' => '+5511999990500',
+            'status' => Prospect::STATUS_ACTIVE,
+            'stage_key' => 'novo',
+        ]);
+
+        $this->actingAs($staff)
+            ->delete(route('sales.prospects.destroy', $lead))
+            ->assertRedirect(route('sales.pipeline'));
+
+        $this->assertDatabaseMissing('prospects', ['id' => $lead->id]);
+    }
+
+    public function test_a_client_cannot_be_deleted_as_a_lead(): void
+    {
+        $staff = User::create([
+            'name' => 'Staff',
+            'email' => 'staff-delete-2@vaif.test',
+            'password' => 'password-123',
+            'role' => User::ROLE_STAFF,
+        ]);
+
+        $client = Prospect::create([
+            'name' => 'Cliente Protegido',
+            'whatsapp_e164' => '+5511999990501',
+            'status' => Prospect::STATUS_ACTIVE,
+            'stage_key' => 'ganho',
+        ]);
+        $client->contracts()->create([
+            'plan' => 'semestral',
+            'monthly_value_cents' => 180_000,
+            'total_value_cents' => 1_080_000,
+            'start_date' => now()->toDateString(),
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($staff)
+            ->delete(route('sales.prospects.destroy', $client))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('prospects', ['id' => $client->id]);
+    }
+
     private function prospectWithPastCall(): Prospect
     {
         return Prospect::create([

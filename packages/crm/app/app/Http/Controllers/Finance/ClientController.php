@@ -11,7 +11,6 @@ use App\Support\FinanceNavigation;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Staff-only financial profile for one client: contract, lifetime totals,
@@ -122,33 +121,6 @@ class ClientController extends Controller
             'tenureLabel' => $this->tenureLabel($tenureMonths),
             'months' => $months,
         ]);
-    }
-
-    /**
-     * Delete a client that never had any financial history. Invoices and
-     * payments are protected: a client with either cannot be deleted (that is
-     * accounting history), so the action is refused with an explanation.
-     */
-    public function destroy(Request $request, Prospect $prospect): RedirectResponse
-    {
-        $hasFinancialHistory = $prospect->invoices()->exists() || $prospect->payments()->exists();
-
-        if ($hasFinancialHistory) {
-            return redirect()
-                ->to(FinanceNavigation::backUrl($request->input('return_to'), route('finance.clients.show', $prospect)))
-                ->with('error', 'Não é possível excluir: o cliente tem histórico financeiro (faturas ou pagamentos). Cancele as cobranças ou arquive o cliente.');
-        }
-
-        $name = $prospect->name;
-
-        DB::transaction(function () use ($prospect): void {
-            // Contracts, payments and activities cascade; team events are unlinked.
-            $prospect->delete();
-        });
-
-        return redirect()
-            ->to(FinanceNavigation::backUrl($request->input('return_to'), route('finance.clients')))
-            ->with('status', 'Cliente '.$name.' excluído.');
     }
 
     public function remind(Request $request, Prospect $prospect, InvoiceNotifier $notifier): RedirectResponse

@@ -30,6 +30,15 @@
                 <a href="{{ $prospect->instagramUrl() }}" target="_blank" rel="noopener noreferrer" class="btn btn--ghost">Instagram</a>
             @endif
             <a href="{{ route('sales.prospects.edit', $prospect) }}" class="btn btn--ghost">Editar</a>
+            @can('delete', $prospect)
+                @if (! $prospect->isClient())
+                    <form method="post" action="{{ route('sales.prospects.destroy', $prospect) }}" onsubmit="return confirm('Excluir este lead? Esta ação não pode ser desfeita. Clientes e registros financeiros não são excluídos.');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn--ghost" style="color:#fca5a5;border-color:rgba(252,165,165,.45);">Excluir</button>
+                    </form>
+                @endif
+            @endcan
         </div>
     </div>
 

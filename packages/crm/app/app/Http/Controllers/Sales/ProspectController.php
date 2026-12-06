@@ -408,6 +408,26 @@ class ProspectController extends Controller
         ]);
     }
 
+    /**
+     * Delete a lead (not a client). Staff only. Clients and anything with
+     * financial history are protected.
+     */
+    public function destroy(Request $request, Prospect $prospect): RedirectResponse
+    {
+        Gate::authorize('delete', $prospect);
+
+        if ($prospect->isClient() || $prospect->contracts()->exists() || $prospect->invoices()->exists() || $prospect->payments()->exists()) {
+            return back()->with('error', 'Só é possível excluir leads. Clientes e registros financeiros são preservados.');
+        }
+
+        $name = $prospect->name;
+        $prospect->delete();
+
+        return redirect()
+            ->route('sales.pipeline')
+            ->with('status', 'Lead '.$name.' excluído.');
+    }
+
     public function handoff(
         HandoffRequest $request,
         Prospect $prospect,

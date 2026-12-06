@@ -302,27 +302,6 @@ class FinanceTest extends TestCase
         $this->assertSame('ganho', $this->prospect->fresh()->stage_key);
     }
 
-    public function test_staff_can_delete_a_client_without_financial_history(): void
-    {
-        $this->actingAs($this->staff)
-            ->delete(route('finance.clients.destroy', $this->prospect))
-            ->assertRedirect(route('finance.clients'));
-
-        $this->assertDatabaseMissing('prospects', ['id' => $this->prospect->id]);
-    }
-
-    public function test_client_with_financial_history_cannot_be_deleted(): void
-    {
-        $this->invoice();
-
-        $this->actingAs($this->staff)
-            ->delete(route('finance.clients.destroy', $this->prospect))
-            ->assertRedirect()
-            ->assertSessionHas('error');
-
-        $this->assertDatabaseHas('prospects', ['id' => $this->prospect->id]);
-    }
-
     public function test_staff_can_create_a_manual_invoice_and_open_its_receipt(): void
     {
         $this->actingAs($this->staff)
