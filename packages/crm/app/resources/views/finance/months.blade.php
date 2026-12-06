@@ -130,7 +130,7 @@
     <div class="fin-section">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
             <h2 style="margin:0; font-size:1rem;">Saídas do mês</h2>
-            <a href="{{ route('finance.expenses.copy', ['source' => $month->copy()->subMonthNoOverflow()->format('Y-m'), 'target' => $month->format('Y-m')]) }}" class="btn btn--ghost btn--small">Copiar despesas</a>
+            <a href="{{ route('finance.expenses.copy', ['source' => $month->copy()->subMonthNoOverflow()->format('Y-m'), 'target' => $month->format('Y-m')]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Copiar despesas" aria-label="Copiar despesas"><x-icon name="copy" /></a>
         </div>
 
         @if ($expenses->isEmpty())

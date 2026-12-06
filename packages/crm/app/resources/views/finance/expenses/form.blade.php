@@ -24,7 +24,7 @@
             <h1 style="margin:0;">{{ $editing ? 'Editar despesa' : 'Nova despesa' }}</h1>
             <p class="meta" style="margin-top:6px;">A despesa entra no mês de competência e nas contas a pagar até ser marcada como paga.</p>
         </div>
-        <a href="{{ $backUrl }}" class="btn btn--ghost btn--small">Voltar</a>
+        <a href="{{ $backUrl }}" class="btn btn--small btn--icon btn--icon-neutral" title="Voltar" aria-label="Voltar"><x-icon name="arrow-left" /></a>
     </div>
 
     @if ($errors->any())

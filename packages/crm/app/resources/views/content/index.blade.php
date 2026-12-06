@@ -110,7 +110,7 @@
                             <td><span class="content-chip content-chip--{{ $post->statusTone() }}">{{ $post->statusLabel() }}</span></td>
                             <td class="meta">{{ $post->feedback ? \Illuminate\Support\Str::limit($post->feedback, 120) : '—' }}</td>
                             <td>{{ $post->updated_at?->format('d/m H:i') }}</td>
-                            <td style="text-align:right;"><a class="btn btn--ghost btn--small" href="{{ route('content.show', $post) }}">Abrir</a></td>
+                            <td style="text-align:right;"><a class="btn btn--small btn--icon btn--icon-neutral" href="{{ route('content.show', $post) }}" title="Abrir" aria-label="Abrir"><x-icon name="eye" /></a></td>
                         </tr>
                     @endforeach
                 </tbody>

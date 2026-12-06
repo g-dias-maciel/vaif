@@ -11,7 +11,7 @@
             <h1 style="margin:0;">{{ $prospect->exists ? 'Editar prospect' : 'Novo prospect' }}</h1>
             <p class="meta" style="margin-top:6px;">Prospect interno da VAIF — não é um lead de tatuagem.</p>
         </div>
-        <a href="{{ $prospect->exists ? route('sales.prospects.show', $prospect) : route('sales.pipeline') }}" class="btn btn--ghost">Cancelar</a>
+        <a href="{{ $prospect->exists ? route('sales.prospects.show', $prospect) : route('sales.pipeline') }}" class="btn btn--icon" title="Cancelar" aria-label="Cancelar"><x-icon name="x" /></a>
     </div>
 
     @if ($errors->any())
@@ -129,7 +129,7 @@
 
         <div class="full" style="display:flex; gap:10px;">
             <button type="submit" class="btn">{{ $prospect->exists ? 'Salvar alterações' : 'Criar prospect' }}</button>
-            <a href="{{ $prospect->exists ? route('sales.prospects.show', $prospect) : route('sales.pipeline') }}" class="btn btn--ghost">Cancelar</a>
+            <a href="{{ $prospect->exists ? route('sales.prospects.show', $prospect) : route('sales.pipeline') }}" class="btn btn--icon" title="Cancelar" aria-label="Cancelar"><x-icon name="x" /></a>
         </div>
     </form>
 </div>

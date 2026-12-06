@@ -50,7 +50,7 @@
                 A fatura entra como <strong>aguardando aprovação</strong>; depois você aprova e envia pelo WhatsApp.
             </p>
         </div>
-        <a href="{{ $backUrl }}" class="btn btn--ghost btn--small">Voltar</a>
+        <a href="{{ $backUrl }}" class="btn btn--small btn--icon btn--icon-neutral" title="Voltar" aria-label="Voltar"><x-icon name="arrow-left" /></a>
     </div>
 
     @if ($errors->any())

@@ -21,8 +21,8 @@
             <p class="meta" style="margin-top:6px;">Entradas, saídas e distribuição de lucros do mês.</p>
         </div>
         <div class="fin-actions">
-            <a href="{{ route('finance.invoices.create', ['month' => $month->format('Y-m'), 'return_to' => url()->full()]) }}" class="btn btn--small">Nova cobrança</a>
-            <a href="{{ route('finance.expenses.create', ['month' => $month->format('Y-m'), 'return_to' => url()->full()]) }}" class="btn btn--ghost btn--small">Nova despesa</a>
+            <a href="{{ route('finance.invoices.create', ['month' => $month->format('Y-m'), 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Nova cobrança" aria-label="Nova cobrança"><x-icon name="plus" /></a>
+            <a href="{{ route('finance.expenses.create', ['month' => $month->format('Y-m'), 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Nova despesa" aria-label="Nova despesa"><x-icon name="plus" /></a>
             <a href="{{ route('finance.dashboard', ['year' => $month->year]) }}" class="btn btn--ghost btn--small">Visão anual</a>
         </div>
     </div>
@@ -142,7 +142,7 @@
                                                 <input type="hidden" name="return_to" value="{{ url()->full() }}">
                                                 <button type="submit" class="btn btn--small" onclick="return confirm('Aprovar e enviar esta fatura pelo WhatsApp?');">Aprovar</button>
                                             </form>
-                                            <a href="{{ route('finance.invoices.edit', ['invoice' => $entry['invoice'], 'return_to' => url()->full()]) }}" class="btn btn--ghost btn--small">Editar</a>
+                                            <a href="{{ route('finance.invoices.edit', ['invoice' => $entry['invoice'], 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
                                         @elseif ($entry['can_remind'])
                                             <form method="post" action="{{ route('finance.invoices.remind', $entry['invoice']) }}">
                                                 @csrf
@@ -150,7 +150,7 @@
                                                 <button type="submit" class="btn btn--small" onclick="return confirm('Enviar cobrança de atraso?');">Cobrar atraso</button>
                                             </form>
                                         @endif
-                                        <a href="{{ route('finance.invoices.show', ['invoice' => $entry['invoice'], 'return_to' => url()->full()]) }}" class="btn btn--ghost btn--small">Abrir</a>
+                                        <a href="{{ route('finance.invoices.show', ['invoice' => $entry['invoice'], 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Abrir" aria-label="Abrir"><x-icon name="eye" /></a>
                                     @endif
                                 </div>
                             </td>
@@ -233,7 +233,7 @@
                             <td><x-money :cents="$expense->amount_cents" /></td>
                             <td>
                                 <div class="fin-actions">
-                                    <a href="{{ route('finance.expenses.edit', ['expense' => $expense, 'return_to' => url()->full()]) }}" class="btn btn--ghost btn--small">Editar</a>
+                                    <a href="{{ route('finance.expenses.edit', ['expense' => $expense, 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
                                     @if ($expense->status === 'pending')
                                         <form method="post" action="{{ route('finance.expenses.paid', $expense) }}">
                                             @csrf
@@ -241,7 +241,7 @@
                                         </form>
                                         <form method="post" action="{{ route('finance.expenses.cancel', $expense) }}" onsubmit="return confirm('Cancelar esta despesa?');">
                                             @csrf
-                                            <button type="submit" class="btn btn--ghost btn--small">Cancelar</button>
+                                            <button type="submit" class="btn btn--small btn--icon" title="Cancelar" aria-label="Cancelar"><x-icon name="x" /></button>
                                         </form>
                                     @endif
                                 </div>

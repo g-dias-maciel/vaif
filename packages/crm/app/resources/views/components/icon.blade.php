@@ -131,5 +131,36 @@
         @case('phone')
             <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.6A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.6a16 16 0 0 0 6 6l1.1-1.1a2 2 0 0 1 2.1-.5c.9.4 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>
             @break
+
+        @case('arrow-left')
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+            @break
+
+        @case('eye')
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+            @break
+
+        @case('filter')
+            <path d="M3 5h18M6 12h12M10 19h4"/>
+            @break
+
+        @case('download')
+            <path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>
+            @break
+
+        @case('send')
+            <path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/>
+            @break
+
+        @case('copy')
+            <rect x="9" y="9" width="12" height="12" rx="2"/>
+            <path d="M5 15V5a2 2 0 0 1 2-2h10"/>
+            @break
+
+        @case('cash')
+            <rect x="2" y="6" width="20" height="12" rx="2"/>
+            <circle cx="12" cy="12" r="3"/>
+            @break
     @endswitch
 </svg>

@@ -50,8 +50,8 @@
                 Só sem contrato
             </label>
         @endif
-        <button type="submit" class="btn btn--small">Filtrar</button>
-        <a href="{{ $isFormer ? route('finance.clients', ['view' => 'former']) : route('finance.clients') }}" class="btn btn--ghost btn--small">Limpar</a>
+        <button type="submit" class="btn btn--small btn--icon btn--icon-neutral" title="Filtrar" aria-label="Filtrar"><x-icon name="filter" /></button>
+        <a href="{{ $isFormer ? route('finance.clients', ['view' => 'former']) : route('finance.clients') }}" class="btn btn--small btn--icon btn--icon-neutral" title="Limpar" aria-label="Limpar"><x-icon name="x" /></a>
     </form>
 
     @if ($prospects->isEmpty())
@@ -118,7 +118,7 @@
                         <td>
                             <div class="fin-actions">
                                 @if ($contract)
-                                    <a href="{{ route('finance.contracts.edit', ['contract' => $contract, 'return_to' => url()->full()]) }}" class="btn btn--ghost btn--small">Editar</a>
+                                    <a href="{{ route('finance.contracts.edit', ['contract' => $contract, 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
                                     @if (! $isFormer)
                                         @if ($contract->isPix())
                                             <a href="{{ route('finance.invoices.create', ['contract' => $contract->id, 'return_to' => url()->full()]) }}" class="btn btn--small">Cobrança</a>
@@ -129,7 +129,7 @@
                                 @else
                                     <a href="{{ route('finance.contracts.create', ['prospect' => $prospect, 'return_to' => url()->full()]) }}" class="btn btn--small">Vincular contrato</a>
                                 @endif
-                                <a href="{{ route('sales.prospects.show', $prospect) }}" class="btn btn--ghost btn--small">Prospect</a>
+                                <a href="{{ route('sales.prospects.show', $prospect) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Prospect" aria-label="Prospect"><x-icon name="external" /></a>
                             </div>
                         </td>
                     </tr>

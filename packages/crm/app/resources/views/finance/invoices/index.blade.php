@@ -14,7 +14,7 @@
             <p class="meta" style="margin-top:6px;">PIX e cobranças manuais. Cartão não aparece aqui: entra como pagamento.</p>
         </div>
         <div class="fin-actions">
-            <a href="{{ route('finance.invoices.create', ['return_to' => url()->full()]) }}" class="btn btn--small">Nova cobrança</a>
+            <a href="{{ route('finance.invoices.create', ['return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Nova cobrança" aria-label="Nova cobrança"><x-icon name="plus" /></a>
         </div>
     </div>
 
@@ -43,8 +43,8 @@
         </label>
         <input type="date" name="from" value="{{ request('from') }}" title="Vencimento de">
         <input type="date" name="to" value="{{ request('to') }}" title="Vencimento até">
-        <button type="submit" class="btn btn--small">Filtrar</button>
-        <a href="{{ route('finance.invoices.index') }}" class="btn btn--ghost btn--small">Limpar</a>
+        <button type="submit" class="btn btn--small btn--icon btn--icon-neutral" title="Filtrar" aria-label="Filtrar"><x-icon name="filter" /></button>
+        <a href="{{ route('finance.invoices.index') }}" class="btn btn--small btn--icon btn--icon-neutral" title="Limpar" aria-label="Limpar"><x-icon name="x" /></a>
     </form>
 
     @if ($invoices->isEmpty())

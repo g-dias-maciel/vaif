@@ -90,7 +90,7 @@
                         <td>{{ $report->generated_at?->format('d/m H:i') ?? '—' }}</td>
                         <td>{{ $report->delivered_at?->format('d/m H:i') ?? '—' }}</td>
                         <td style="text-align:right;">
-                            <a href="{{ route('copilot.show', $report) }}" class="btn btn--ghost btn--small">Abrir</a>
+                            <a href="{{ route('copilot.show', $report) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Abrir" aria-label="Abrir"><x-icon name="eye" /></a>
                         </td>
                     </tr>
                 @endforeach

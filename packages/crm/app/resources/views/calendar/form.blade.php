@@ -13,7 +13,7 @@
             <h1 style="margin:0;">{{ $editing ? 'Editar compromisso' : 'Novo compromisso' }}</h1>
             <p class="meta" style="margin-top:6px;">Reuniões internas de vendas, estratégia e outros assuntos.</p>
         </div>
-        <a href="{{ route('calendar.index', $editing ? ['month' => $event->starts_at->format('Y-m')] : []) }}" class="btn btn--ghost btn--small">Voltar</a>
+        <a href="{{ route('calendar.index', $editing ? ['month' => $event->starts_at->format('Y-m')] : []) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Voltar" aria-label="Voltar"><x-icon name="arrow-left" /></a>
     </div>
 
     @if ($errors->any())
@@ -101,7 +101,7 @@
             </p>
             <div class="cal-actions">
                 <button type="submit" class="btn">{{ $editing ? 'Salvar compromisso' : 'Criar compromisso' }}</button>
-                <a href="{{ route('calendar.index', $editing ? ['month' => $event->starts_at->format('Y-m')] : []) }}" class="btn btn--ghost">Cancelar</a>
+                <a href="{{ route('calendar.index', $editing ? ['month' => $event->starts_at->format('Y-m')] : []) }}" class="btn btn--icon" title="Cancelar" aria-label="Cancelar"><x-icon name="x" /></a>
             </div>
         </div>
     </form>

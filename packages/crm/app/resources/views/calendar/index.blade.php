@@ -66,8 +66,8 @@
             @endforeach
         </select>
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Buscar por título, local ou prospect">
-        <button type="submit" class="btn btn--small">Filtrar</button>
-        <a href="{{ route('calendar.index') }}" class="btn btn--ghost btn--small">Limpar</a>
+        <button type="submit" class="btn btn--small btn--icon btn--icon-neutral" title="Filtrar" aria-label="Filtrar"><x-icon name="filter" /></button>
+        <a href="{{ route('calendar.index') }}" class="btn btn--small btn--icon btn--icon-neutral" title="Limpar" aria-label="Limpar"><x-icon name="x" /></a>
     </form>
 
     <div class="cal-grid-wrap">
@@ -153,9 +153,9 @@
                         <td>
                             <div class="cal-actions">
                                 @if ($event['editable'])
-                                    <a href="{{ $event['url'] }}" class="btn btn--ghost btn--small">Editar</a>
+                                    <a href="{{ $event['url'] }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
                                 @else
-                                    <a href="{{ $event['prospect_url'] }}" class="btn btn--ghost btn--small">Abrir prospect</a>
+                                    <a href="{{ $event['prospect_url'] }}" class="btn btn--small btn--icon btn--icon-neutral" title="Abrir prospect" aria-label="Abrir prospect"><x-icon name="eye" /></a>
                                 @endif
                             </div>
                         </td>

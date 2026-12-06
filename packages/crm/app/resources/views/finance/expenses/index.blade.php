@@ -17,7 +17,7 @@
             <p class="meta" style="margin-top:6px;">Saídas por mês de competência. O que está pendente e vencido aparece como contas a pagar.</p>
         </div>
         <div class="fin-actions">
-            <a href="{{ route('finance.expenses.create', ['month' => $month->format('Y-m'), 'return_to' => url()->full()]) }}" class="btn btn--small">Nova despesa</a>
+            <a href="{{ route('finance.expenses.create', ['month' => $month->format('Y-m'), 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Nova despesa" aria-label="Nova despesa"><x-icon name="plus" /></a>
             <form method="post" action="{{ route('finance.expenses.generate-recurring') }}" onsubmit="return confirm('Gerar as despesas recorrentes até o próximo mês?');">
                 @csrf
                 <button type="submit" class="btn btn--ghost btn--small">Gerar recorrentes</button>
@@ -41,8 +41,8 @@
             @endforeach
         </select>
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Descrição ou fornecedor">
-        <button type="submit" class="btn btn--small">Filtrar</button>
-        <a href="{{ route('finance.expenses.index', ['month' => $month->format('Y-m')]) }}" class="btn btn--ghost btn--small">Limpar</a>
+        <button type="submit" class="btn btn--small btn--icon btn--icon-neutral" title="Filtrar" aria-label="Filtrar"><x-icon name="filter" /></button>
+        <a href="{{ route('finance.expenses.index', ['month' => $month->format('Y-m')]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Limpar" aria-label="Limpar"><x-icon name="x" /></a>
     </form>
 
     <div class="fin-grid" style="margin-bottom:18px;">
@@ -112,7 +112,7 @@
                         <td><x-money :cents="$expense->amount_cents" /></td>
                         <td>
                             <div class="fin-actions">
-                                <a href="{{ route('finance.expenses.edit', ['expense' => $expense, 'return_to' => url()->full()]) }}" class="btn btn--ghost btn--small">Editar</a>
+                                <a href="{{ route('finance.expenses.edit', ['expense' => $expense, 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
                                 @if ($expense->status === 'pending')
                                     <form method="post" action="{{ route('finance.expenses.paid', $expense) }}">
                                         @csrf
@@ -120,7 +120,7 @@
                                     </form>
                                     <form method="post" action="{{ route('finance.expenses.cancel', $expense) }}" onsubmit="return confirm('Cancelar esta despesa?');">
                                         @csrf
-                                        <button type="submit" class="btn btn--ghost btn--small">Cancelar</button>
+                                        <button type="submit" class="btn btn--small btn--icon" title="Cancelar" aria-label="Cancelar"><x-icon name="x" /></button>
                                     </form>
                                 @endif
                             </div>

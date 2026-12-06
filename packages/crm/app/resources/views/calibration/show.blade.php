@@ -41,7 +41,7 @@
         </div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <a href="{{ route('artists.show', $artist) }}" class="btn btn--ghost">Ver artista</a>
+        <a href="{{ route('artists.show', $artist) }}" class="btn btn--icon btn--icon-neutral" title="Ver artista" aria-label="Ver artista"><x-icon name="eye" /></a>
         <a href="{{ route('calibration.show', ['artist' => $artist, 'simulation' => $simulation ? 0 : 1]) }}" class="btn btn--ghost">
             {{ $simulation ? 'Ver conversa live' : 'Ver simulação (nova config)' }}
         </a>
@@ -412,7 +412,7 @@
 
             @if (! empty($group['lead']))
                 <div style="margin-top:10px;">
-                    <a href="{{ route('leads.show', $group['lead']) }}" class="btn btn--ghost btn--small">Abrir lead</a>
+                    <a href="{{ route('leads.show', $group['lead']) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Abrir lead" aria-label="Abrir lead"><x-icon name="eye" /></a>
                 </div>
             @endif
         </div>

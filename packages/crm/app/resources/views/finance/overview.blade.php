@@ -13,8 +13,8 @@
             <p class="meta" style="margin-top:6px;">Visão anual, cobranças, despesas e distribuição de lucros.</p>
         </div>
         <div class="fin-actions">
-            <a href="{{ route('finance.invoices.create') }}" class="btn btn--small">Nova cobrança</a>
-            <a href="{{ route('finance.expenses.create') }}" class="btn btn--ghost btn--small">Nova despesa</a>
+            <a href="{{ route('finance.invoices.create') }}" class="btn btn--small btn--icon btn--icon-neutral" title="Nova cobrança" aria-label="Nova cobrança"><x-icon name="plus" /></a>
+            <a href="{{ route('finance.expenses.create') }}" class="btn btn--small btn--icon btn--icon-neutral" title="Nova despesa" aria-label="Nova despesa"><x-icon name="plus" /></a>
         </div>
     </div>
 

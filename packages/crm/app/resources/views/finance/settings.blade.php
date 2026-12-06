@@ -150,7 +150,7 @@
                                     <form method="post" action="{{ route('finance.partners.destroy', $partner) }}" onsubmit="return confirm('Remover este sócio?');" style="padding:0 6px 10px;">
                                         @csrf
                                         @method('delete')
-                                        <button type="submit" class="btn btn--ghost btn--small">Remover</button>
+                                        <button type="submit" class="btn btn--small btn--icon" title="Remover" aria-label="Remover"><x-icon name="trash" /></button>
                                     </form>
                                 @endif
                             </td>

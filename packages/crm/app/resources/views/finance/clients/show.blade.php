@@ -43,9 +43,9 @@
             </div>
         </div>
         <div class="fin-actions-row">
-            <a href="{{ route('sales.prospects.show', ['prospect' => $prospect, 'return_to' => url()->full()]) }}" class="btn btn--ghost btn--small">Abrir prospect</a>
+            <a href="{{ route('sales.prospects.show', ['prospect' => $prospect, 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Abrir prospect" aria-label="Abrir prospect"><x-icon name="eye" /></a>
             @if ($currentContract)
-                <a href="{{ route('finance.contracts.edit', ['contract' => $currentContract, 'return_to' => url()->full()]) }}" class="btn btn--ghost btn--small">Ver contrato</a>
+                <a href="{{ route('finance.contracts.edit', ['contract' => $currentContract, 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Ver contrato" aria-label="Ver contrato"><x-icon name="eye" /></a>
             @else
                 <a href="{{ route('finance.contracts.create', ['prospect' => $prospect, 'return_to' => url()->full()]) }}" class="btn btn--small">Vincular contrato</a>
             @endif

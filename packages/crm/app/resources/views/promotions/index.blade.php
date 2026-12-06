@@ -5,7 +5,7 @@
 @section('content')
 <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:18px;">
     <h1 class="page-title" style="margin:0;">Promoções</h1>
-    <a href="{{ route('promotions.create') }}" class="btn">Nova promoção</a>
+    <a href="{{ route('promotions.create') }}" class="btn btn--icon btn--icon-neutral" title="Nova promoção" aria-label="Nova promoção"><x-icon name="plus" /></a>
 </div>
 
 <div class="panel" style="margin-bottom:20px;">
@@ -26,7 +26,7 @@
             @endforeach
         </select>
 
-        <button type="submit" class="btn btn--ghost">Filtrar</button>
+        <button type="submit" class="btn btn--icon btn--icon-neutral" title="Filtrar" aria-label="Filtrar"><x-icon name="filter" /></button>
     </form>
 </div>
 
@@ -52,7 +52,7 @@
 
         <div class="actions-row">
             @if ($promo->status !== 'ended')
-                <a href="{{ route('promotions.edit', $promo) }}" class="btn btn--ghost btn--small">Editar</a>
+                <a href="{{ route('promotions.edit', $promo) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
             @endif
 
             @if (in_array($promo->status, ['draft', 'paused'], true))

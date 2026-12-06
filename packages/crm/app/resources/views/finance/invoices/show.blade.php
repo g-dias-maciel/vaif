@@ -30,17 +30,17 @@
         </div>
         <div class="fin-actions">
             @if (! $invoice->isPaid() && ! $invoice->isCancelled())
-                <a href="{{ route('finance.invoices.edit', ['invoice' => $invoice, 'return_to' => url()->full()]) }}" class="btn btn--ghost btn--small">Editar</a>
+                <a href="{{ route('finance.invoices.edit', ['invoice' => $invoice, 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
             @endif
             @if (! $invoice->isDraft() && ! $invoice->isPaid() && ! $invoice->isCancelled())
                 <form method="post" action="{{ route('finance.invoices.resend', $invoice) }}">
                     @csrf
-                    <button type="submit" class="btn btn--ghost btn--small">Reenviar fatura</button>
+                    <button type="submit" class="btn btn--small btn--icon btn--icon-neutral" title="Reenviar fatura" aria-label="Reenviar fatura"><x-icon name="send" /></button>
                 </form>
             @endif
-            <a href="{{ route('finance.invoices.pdf', $invoice) }}" class="btn btn--ghost btn--small">Baixar PDF</a>
-            <a href="{{ route('finance.invoices.receipt', $invoice) }}" class="btn btn--ghost btn--small" target="_blank">Recibo</a>
-            <a href="{{ $backUrl }}" class="btn btn--ghost btn--small">Voltar</a>
+            <a href="{{ route('finance.invoices.pdf', $invoice) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Baixar PDF" aria-label="Baixar PDF"><x-icon name="download" /></a>
+            <a href="{{ route('finance.invoices.receipt', $invoice) }}" class="btn btn--small btn--icon btn--icon-neutral" target="_blank" title="Recibo" aria-label="Recibo"><x-icon name="download" /></a>
+            <a href="{{ $backUrl }}" class="btn btn--small btn--icon btn--icon-neutral" title="Voltar" aria-label="Voltar"><x-icon name="arrow-left" /></a>
         </div>
     </div>
 
@@ -77,7 +77,7 @@
             <form method="post" action="{{ route('finance.invoices.resend', $invoice) }}">
                 @csrf
                 <input type="hidden" name="return_to" value="{{ request('return_to') }}">
-                <button type="submit" class="btn btn--ghost btn--small">Tentar novamente</button>
+                <button type="submit" class="btn btn--small btn--icon btn--icon-neutral" title="Tentar novamente" aria-label="Tentar novamente"><x-icon name="rotate" /></button>
             </form>
         </div>
     @endif

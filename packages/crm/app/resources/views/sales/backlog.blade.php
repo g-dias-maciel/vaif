@@ -50,8 +50,8 @@
             Só com receita
         </label>
 
-        <button type="submit" class="btn btn--small">Filtrar</button>
-        <a href="{{ route('sales.backlog') }}" class="btn btn--ghost btn--small">Limpar</a>
+        <button type="submit" class="btn btn--small btn--icon btn--icon-neutral" title="Filtrar" aria-label="Filtrar"><x-icon name="filter" /></button>
+        <a href="{{ route('sales.backlog') }}" class="btn btn--small btn--icon btn--icon-neutral" title="Limpar" aria-label="Limpar"><x-icon name="x" /></a>
     </form>
 
     @if ($prospects->isEmpty())

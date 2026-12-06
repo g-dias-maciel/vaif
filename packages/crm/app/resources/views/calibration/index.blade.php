@@ -86,7 +86,7 @@
                         {{ $r['passed'] ? 'PASS' : 'FAIL' }}
                     </td>
                     <td style="text-align:right; white-space:nowrap;">
-                        <a href="{{ route('calibration.show', $a) }}" class="btn btn--ghost btn--small">Abrir</a>
+                        <a href="{{ route('calibration.show', $a) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Abrir" aria-label="Abrir"><x-icon name="eye" /></a>
                     </td>
                 </tr>
             @empty

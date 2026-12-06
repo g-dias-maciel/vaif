@@ -37,10 +37,10 @@
                             <button type="submit" class="btn btn--small" onclick="return confirm('Confirmar que a tattoo foi feita? O cliente será marcado como recorrente.');">Tattoo feita</button>
                         </form>
                     @endif
-                    <a href="{{ route('bookings.reschedule', $b) }}" class="btn btn--ghost btn--small">Remarcar</a>
+                    <a href="{{ route('bookings.reschedule', $b) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Remarcar" aria-label="Remarcar"><x-icon name="calendar" /></a>
                     <form method="post" action="{{ route('bookings.cancel', $b) }}" class="inline">
                         @csrf
-                        <button type="submit" class="btn btn--danger btn--small" onclick="return confirm('Cancelar este agendamento?');">Cancelar</button>
+                        <button type="submit" class="btn btn--small btn--icon" onclick="return confirm('Cancelar este agendamento?');" title="Cancelar" aria-label="Cancelar"><x-icon name="x" /></button>
                     </form>
                 </div>
             @endunless

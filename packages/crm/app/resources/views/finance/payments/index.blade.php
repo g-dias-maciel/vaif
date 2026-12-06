@@ -115,8 +115,8 @@
                 </select>
                 <input type="date" name="from" value="{{ request('from') }}" title="De">
                 <input type="date" name="to" value="{{ request('to') }}" title="Até">
-                <button type="submit" class="btn btn--small">Filtrar</button>
-                <a href="{{ route('finance.payments.index') }}" class="btn btn--ghost btn--small">Limpar</a>
+                <button type="submit" class="btn btn--small btn--icon btn--icon-neutral" title="Filtrar" aria-label="Filtrar"><x-icon name="filter" /></button>
+                <a href="{{ route('finance.payments.index') }}" class="btn btn--small btn--icon btn--icon-neutral" title="Limpar" aria-label="Limpar"><x-icon name="x" /></a>
             </form>
         </div>
     </div>

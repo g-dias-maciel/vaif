@@ -88,7 +88,7 @@
 
         <div style="grid-column: 1 / -1; margin-top: 8px; display: flex; gap: 10px; flex-wrap: wrap;">
             <button type="submit" class="btn">Salvar alterações</button>
-            <a href="{{ route('artists.show', $artist) }}" class="btn btn--ghost">Cancelar</a>
+            <a href="{{ route('artists.show', $artist) }}" class="btn btn--icon" title="Cancelar" aria-label="Cancelar"><x-icon name="x" /></a>
         </div>
     </form>
 

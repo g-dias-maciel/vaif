@@ -85,12 +85,12 @@
                         <td>{{ $user->created_at?->format('d/m/Y') ?? '—' }}</td>
                         <td>
                             <div class="sales-toolbar" style="margin:0; gap:6px;">
-                                <a href="{{ route('team.edit', $user) }}" class="btn btn--ghost btn--small">Editar</a>
+                                <a href="{{ route('team.edit', $user) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
                                 @if (! $isSelf && ! $isLastStaff)
                                     <form method="post" action="{{ route('team.destroy', $user) }}" onsubmit="return confirm('Remover este usuário? Os prospects dele serão transferidos para você.');">
                                         @csrf
                                         @method('delete')
-                                        <button type="submit" class="btn btn--danger btn--small">Excluir</button>
+                                        <button type="submit" class="btn btn--small btn--icon" title="Excluir" aria-label="Excluir"><x-icon name="trash" /></button>
                                     </form>
                                 @endif
                             </div>

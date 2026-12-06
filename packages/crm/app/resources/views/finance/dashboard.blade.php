@@ -12,8 +12,8 @@
             <p class="meta" style="margin-top:6px;">Receita, cobranças e atrasos. Cartão entra como pagamento; PIX entra como cobrança.</p>
         </div>
         <div class="fin-actions">
-            <a href="{{ route('finance.invoices.create') }}" class="btn btn--small">Nova cobrança</a>
-            <a href="{{ route('finance.expenses.create') }}" class="btn btn--ghost btn--small">Nova despesa</a>
+            <a href="{{ route('finance.invoices.create') }}" class="btn btn--small btn--icon btn--icon-neutral" title="Nova cobrança" aria-label="Nova cobrança"><x-icon name="plus" /></a>
+            <a href="{{ route('finance.expenses.create') }}" class="btn btn--small btn--icon btn--icon-neutral" title="Nova despesa" aria-label="Nova despesa"><x-icon name="plus" /></a>
             <a href="{{ route('finance.months') }}" class="btn btn--ghost btn--small">Visão mensal</a>
             <a href="{{ route('finance.clients') }}" class="btn btn--ghost btn--small">Clientes e contratos</a>
             <a href="{{ route('finance.payments.index') }}" class="btn btn--ghost btn--small">Pagamentos</a>
@@ -133,7 +133,7 @@
                             <td>{{ $expense->categoryLabel() }}</td>
                             <td>{{ $expense->due_date?->format('d/m/Y') }}</td>
                             <td><x-money :cents="$expense->amount_cents" /></td>
-                            <td><a href="{{ route('finance.expenses.edit', $expense) }}" class="btn btn--ghost btn--small">Abrir</a></td>
+                            <td><a href="{{ route('finance.expenses.edit', $expense) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Abrir" aria-label="Abrir"><x-icon name="eye" /></a></td>
                         </tr>
                     @endforeach
                 </tbody>

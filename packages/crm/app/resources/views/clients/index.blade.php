@@ -53,7 +53,7 @@
                         </div>
                     </div>
                     <div class="client-actions">
-                        <a href="{{ route('leads.show', $lead) }}" class="btn btn--ghost btn--small">Abrir</a>
+                        <a href="{{ route('leads.show', $lead) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Abrir" aria-label="Abrir"><x-icon name="eye" /></a>
                         <button type="button" class="btn btn--danger btn--small js-delete-client"
                             data-url="{{ route('clients.destroy', $lead) }}"
                             data-name="{{ $lead->displayName() }}">
@@ -78,7 +78,7 @@
             @csrf
             @method('DELETE')
             <div class="lightbox-actions">
-                <button type="button" class="btn btn--ghost btn--small" id="delete-client-cancel">Cancelar</button>
+                <button type="button" class="btn btn--small btn--icon" id="delete-client-cancel" title="Cancelar" aria-label="Cancelar"><x-icon name="x" /></button>
                 <button type="submit" class="btn btn--danger btn--small">Excluir cliente</button>
             </div>
         </form>

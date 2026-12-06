@@ -36,9 +36,9 @@
             </p>
         </div>
         <div class="fin-actions">
-            <a href="{{ $backUrl }}" class="btn btn--ghost btn--small">Voltar</a>
+            <a href="{{ $backUrl }}" class="btn btn--small btn--icon btn--icon-neutral" title="Voltar" aria-label="Voltar"><x-icon name="arrow-left" /></a>
             @if ($editing && $contract->prospect)
-                <a href="{{ route('sales.prospects.show', $prospect) }}" class="btn btn--ghost btn--small">Prospect</a>
+                <a href="{{ route('sales.prospects.show', $prospect) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Prospect" aria-label="Prospect"><x-icon name="external" /></a>
             @endif
             @if ($editing && $contract->isPix() && $contract->status === 'active')
                 <form method="post" action="{{ route('finance.contracts.generate-invoice', $contract) }}" onsubmit="return confirm('Gerar a próxima cobrança agora?');">

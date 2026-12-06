@@ -15,7 +15,7 @@
                 {{ $editing ? 'Atualize os dados, o papel ou a senha do usuário.' : 'Crie um login interno e defina o papel de acesso.' }}
             </p>
         </div>
-        <a href="{{ route('team.index') }}" class="btn btn--ghost btn--small">Voltar</a>
+        <a href="{{ route('team.index') }}" class="btn btn--small btn--icon btn--icon-neutral" title="Voltar" aria-label="Voltar"><x-icon name="arrow-left" /></a>
     </div>
 
     @if ($errors->any())

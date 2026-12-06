@@ -418,6 +418,8 @@
             width: 16px; height: 16px; fill: none; stroke: currentColor;
             stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
         }
+        .btn--icon.btn--small { width: 28px; height: 28px; }
+        .btn--icon.btn--small svg { width: 14px; height: 14px; }
         .btn--icon:hover { color: var(--danger); border-color: var(--danger); background: transparent; opacity: 1; }
         .btn--icon.btn--icon-neutral:hover { color: var(--gold); border-color: var(--gold); background: transparent; opacity: 1; }
         .btn--icon.btn--icon-ok:hover { color: #4ade80; border-color: #4ade80; background: transparent; opacity: 1; }
