@@ -62,9 +62,10 @@
     }
     .kanban-card:hover { border-color: var(--gold); }
     .kanban-card.is-dragging { opacity: .45; }
-    .kanban-card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
-    .kanban-card-name { color: var(--ink); font-weight: 600; font-size: .86rem; text-decoration: none; }
+    .kanban-card-top { display: flex; justify-content: space-between; gap: 6px 8px; align-items: flex-start; flex-wrap: wrap; }
+    .kanban-card-name { color: var(--ink); font-weight: 600; font-size: .86rem; text-decoration: none; word-break: break-word; }
     .kanban-card-name:hover { color: var(--gold); }
+    .kanban-card .band { white-space: normal; max-width: 100%; }
     .kanban-card-meta { color: var(--muted); font-size: .74rem; margin-top: 5px; }
     .kanban-card-sub { color: var(--muted); font-size: .72rem; margin-top: 2px; }
     .kanban-dot { color: var(--border); }

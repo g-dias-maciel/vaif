@@ -21,7 +21,7 @@
     </div>
 
     <div style="display:flex; gap:8px; margin-bottom:14px;">
-        <a href="{{ route('sales.pipeline', array_merge(request()->except('view'), ['view' => 'kanban'])) }}" class="btn btn--small {{ $view === 'kanban' ? '' : 'btn--ghost' }}">Kanban</a>
+        <a href="{{ route('sales.pipeline', array_merge(request()->except('view'), ['view' => 'kanban'])) }}" class="btn btn--small {{ $view === 'kanban' ? '' : 'btn--ghost' }}">Quadro geral</a>
         <a href="{{ route('sales.pipeline', array_merge(request()->except('view'), ['view' => 'list'])) }}" class="btn btn--small {{ $view === 'list' ? '' : 'btn--ghost' }}">Lista</a>
     </div>
 
