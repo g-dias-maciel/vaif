@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Sales;
 
+use App\Enums\StageKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Sales\HandoffRequest;
 use App\Http\Requests\Sales\StoreActivityRequest;
@@ -15,6 +16,7 @@ use App\Models\ProspectStage;
 use App\Models\User;
 use App\Services\Sales\ProspectHandoffService;
 use App\Services\Sales\OutreachDrafter;
+use App\Services\Sales\StageTransitioner;
 use App\Services\WahaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -206,72 +208,33 @@ class ProspectController extends Controller
             ->with('status', 'Prospect atualizado.');
     }
 
-    public function updateStage(UpdateStageRequest $request, Prospect $prospect): RedirectResponse|JsonResponse
+    public function updateStage(UpdateStageRequest $request, Prospect $prospect, StageTransitioner $transitioner): RedirectResponse|JsonResponse
     {
         Gate::authorize('update', $prospect);
         $this->ensureCanWork($request, $prospect);
 
         $data = $request->validated();
-        $from = $prospect->stage_key;
-        $to = $data['stage_key'];
+        $to = StageKey::from($data['stage_key']);
 
-        if ($from === $to) {
-            if ($request->expectsJson()) {
-                return response()->json(['ok' => true, 'stage_key' => $to, 'unchanged' => true]);
-            }
+        $moved = $transitioner->move(
+            $prospect,
+            $to,
+            $data['lost_reason'] ?? null,
+            $data['note'] ?? null,
+            $request->user(),
+        );
 
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'stage_key' => $to->value, 'unchanged' => ! $moved]);
+        }
+
+        if (! $moved) {
             return back()->with('status', 'O prospect já está neste estágio.');
         }
 
-        $attributes = ['stage_key' => $to];
+        $label = ProspectStage::whereKey($to->value)->value('label_pt') ?? $to->value;
 
-        if ($to === 'perdido') {
-            $attributes['lost_reason'] = $data['lost_reason'];
-            $attributes['next_action_at'] = null;
-        } else {
-            $attributes['lost_reason'] = null;
-        }
-
-        if ($to === 'nutricao') {
-            $attributes['next_action_at'] = now()->addDays(30);
-        } elseif (in_array($to, ['novo', 'qualificado'], true)) {
-            $attributes['next_action_at'] = now()->addDay();
-        } elseif ($to === 'call_agendada') {
-            $attributes['next_action_at'] = now()->addDays(2);
-
-            if ($prospect->booked_call_at === null) {
-                $attributes['booked_call_at'] = now();
-            }
-        } elseif ($to === 'call_realizada') {
-            $attributes['next_action_at'] = now()->addDay();
-            $attributes['last_contact_at'] = now();
-        } elseif ($to === 'proposta') {
-            $attributes['next_action_at'] = now()->addDays(2);
-        }
-
-        $prospect->update($attributes);
-
-        $fromLabel = ProspectStage::whereKey($from)->value('label_pt') ?? ($from ?? '—');
-        $toLabel = ProspectStage::whereKey($to)->value('label_pt') ?? $to;
-
-        $prospect->activities()->create([
-            'user_id' => $request->user()->id,
-            'type' => ProspectActivity::TYPE_STAGE_CHANGE,
-            'title' => 'Estágio: '.$fromLabel.' → '.$toLabel,
-            'body' => $data['note'] ?? null,
-            'metadata' => [
-                'from' => $from,
-                'to' => $to,
-                'lost_reason' => $data['lost_reason'] ?? null,
-            ],
-            'completed_at' => now(),
-        ]);
-
-        if ($request->expectsJson()) {
-            return response()->json(['ok' => true, 'stage_key' => $to, 'label' => $toLabel]);
-        }
-
-        return back()->with('status', 'Estágio atualizado para '.$toLabel.'.');
+        return back()->with('status', 'Estágio atualizado para '.$label.'.');
     }
 
     public function updateNextAction(Request $request, Prospect $prospect): RedirectResponse

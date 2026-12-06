@@ -121,7 +121,7 @@
     </details>
 </div>
 
-@if (in_array($prospect->stage_key, ['proposta', 'ganho'], true) && $prospect->artist_id === null && $prospect->handoff_at === null)
+@if ($prospect->canHandoff())
 <div class="panel" style="margin-top:18px;">
     <h2 class="section-title" style="margin-top:0;">Handoff</h2>
     <p class="meta" style="margin-bottom:14px;">Conclua o handoff para criar o cliente, o contrato e o checklist de onboarding. Para 697, os campos de artista são ignorados.</p>

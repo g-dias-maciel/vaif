@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\CallOutcome;
+use App\Enums\StageKey;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -258,7 +260,7 @@ class Prospect extends Model
     public function scopeStuck(Builder $query, int $days = 7): Builder
     {
         return $query->where('status', self::STATUS_ACTIVE)
-            ->whereIn('stage_key', ['qualificado', 'call_realizada', 'proposta'])
+            ->whereIn('stage_key', [StageKey::Qualificado->value, StageKey::CallRealizada->value, StageKey::Proposta->value])
             ->where('updated_at', '<', now()->subDays($days))
             ->orderByDesc('score');
     }
@@ -293,14 +295,9 @@ class Prospect extends Model
 
     public function callOutcomeLabel(): ?string
     {
-        return match ($this->call_outcome) {
-            self::CALL_OUTCOME_ATTENDED => 'Compareceu',
-            self::CALL_OUTCOME_NO_SHOW => 'Não compareceu',
-            self::CALL_OUTCOME_RESCHEDULED => 'Reagendou',
-            self::CALL_OUTCOME_CANCELLED => 'Cancelou',
-            self::CALL_OUTCOME_SCHEDULED => 'Agendada',
-            default => null,
-        };
+        return $this->call_outcome !== null
+            ? CallOutcome::tryFrom($this->call_outcome)?->label()
+            : null;
     }
 
     public function firstName(): string
@@ -327,7 +324,7 @@ class Prospect extends Model
      */
     public function isClient(): bool
     {
-        if ($this->stage_key === 'ganho') {
+        if ($this->stage_key === StageKey::Ganho->value) {
             return true;
         }
 
@@ -342,6 +339,16 @@ class Prospect extends Model
         }
 
         return $this->activeContract()->exists();
+    }
+
+    /**
+     * Whether the lead can be converted into a client right now.
+     */
+    public function canHandoff(): bool
+    {
+        return $this->artist_id === null
+            && $this->handoff_at === null
+            && in_array($this->stage_key, [StageKey::Proposta->value, StageKey::Ganho->value], true);
     }
 
     public function clientPlanLabel(): ?string
