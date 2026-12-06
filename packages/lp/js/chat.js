@@ -162,7 +162,7 @@ const ChatSimulator = (function() {
                 const nome = this.querySelector('input[name="chat-nome"]').value.trim();
                 const whatsapp = this.querySelector('input[name="chat-whatsapp"]').value.trim();
                 if (!nome || whatsapp.replace(/\D/g, '').length < 10) {
-                    alert('Por favor, preencha nome e WhatsApp válido.');
+                    vaifToast('Por favor, preencha nome e WhatsApp válido.', 'error');
                     return;
                 }
 

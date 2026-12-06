@@ -2116,7 +2116,7 @@
             
             const whatsappNumeros = form.whatsapp.value.replace(/\D/g, '');
             if (whatsappNumeros.length < 10) {
-                alert('Por favor, insira um número de WhatsApp válido.');
+                vaifToast('Por favor, insira um número de WhatsApp válido.', 'error');
                 return;
             }
 
@@ -2197,12 +2197,12 @@
                         document.getElementById('progressLabel').textContent = 'Processo Concluído (100%)';
                     }
                 } else {
-                    alert('Erro ao salvar dados. Tente novamente.');
+                    vaifToast('Erro ao salvar dados. Tente novamente.', 'error');
                     submitBtn.textContent = 'Quero o Plano de Escala';
                     submitBtn.disabled = false;
                 }
             } catch (error) {
-                alert('Erro de conexão.');
+                vaifToast('Erro de conexão. Verifique sua internet e tente novamente.', 'error');
                 submitBtn.textContent = 'Quero o Plano de Escala';
                 submitBtn.disabled = false;
             }
@@ -2319,6 +2319,7 @@
             }
         }
     </script>
+    <script src="js/toast.js"></script>
     <script src="js/video-facade.js"></script>
 </body>
 </html>

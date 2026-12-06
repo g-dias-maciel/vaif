@@ -512,6 +512,7 @@
     <script src="js/main.js"></script>
     <script src="js/calculator.js"></script>
     <script src="js/calculadora-page.js"></script>
+    <script src="js/toast.js"></script>
     <script src="js/video-facade.js"></script>
 </body>
 </html>

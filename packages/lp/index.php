@@ -484,6 +484,7 @@
     </footer>
 
     <!-- Scripts -->
+    <script src="js/toast.js"></script>
     <script src="js/main.js"></script>
     <script src="js/chat.js"></script>
     <script src="js/chat-animation.js"></script>
