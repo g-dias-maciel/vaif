@@ -111,18 +111,22 @@
                         <td>{{ $expense->recurrenceLabel() }}</td>
                         <td><x-money :cents="$expense->amount_cents" /></td>
                         <td>
-                            <div class="fin-actions">
-                                <a href="{{ route('finance.expenses.edit', ['expense' => $expense, 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
+                            <div class="fin-actions" style="align-items:center;">
                                 @if ($expense->status === 'pending')
                                     <form method="post" action="{{ route('finance.expenses.paid', $expense) }}">
                                         @csrf
                                         <button type="submit" class="btn btn--small">Pagar</button>
                                     </form>
-                                    <form method="post" action="{{ route('finance.expenses.cancel', $expense) }}" onsubmit="return confirm('Cancelar esta despesa?');">
-                                        @csrf
-                                        <button type="submit" class="btn btn--small btn--icon" title="Cancelar" aria-label="Cancelar"><x-icon name="x" /></button>
-                                    </form>
                                 @endif
+                                <x-menu>
+                                    <a class="menu__item" href="{{ route('finance.expenses.edit', ['expense' => $expense, 'return_to' => url()->full()]) }}"><x-icon name="edit" /> Editar</a>
+                                    @if ($expense->status === 'pending')
+                                        <form method="post" action="{{ route('finance.expenses.cancel', $expense) }}" onsubmit="return confirm('Cancelar esta despesa?');">
+                                            @csrf
+                                            <button type="submit" class="menu__item is-danger"><x-icon name="x" /> Cancelar</button>
+                                        </form>
+                                    @endif
+                                </x-menu>
                             </div>
                         </td>
                     </tr>

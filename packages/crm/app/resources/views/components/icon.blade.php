@@ -162,5 +162,11 @@
             <rect x="2" y="6" width="20" height="12" rx="2"/>
             <circle cx="12" cy="12" r="3"/>
             @break
+
+        @case('more')
+            <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+            <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+            <circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+            @break
     @endswitch
 </svg>

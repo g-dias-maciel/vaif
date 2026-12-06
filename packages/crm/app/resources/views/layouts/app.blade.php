@@ -412,7 +412,7 @@
         .btn--icon {
             display: inline-flex; align-items: center; justify-content: center;
             width: 34px; height: 34px; padding: 0; border-radius: 8px;
-            background: transparent; color: var(--muted); border: 1px solid var(--border);
+            background: transparent; color: var(--muted); border: 0;
         }
         .btn--icon svg {
             width: 16px; height: 16px; fill: none; stroke: currentColor;
@@ -420,13 +420,30 @@
         }
         .btn--icon.btn--small { width: 28px; height: 28px; }
         .btn--icon.btn--small svg { width: 14px; height: 14px; }
-        .btn--icon:hover { color: var(--danger); border-color: var(--danger); background: transparent; opacity: 1; }
-        .btn--icon.btn--icon-neutral:hover { color: var(--gold); border-color: var(--gold); background: transparent; opacity: 1; }
-        .btn--icon.btn--icon-ok:hover { color: #4ade80; border-color: #4ade80; background: transparent; opacity: 1; }
-        .btn--icon.is-active { color: var(--gold); border-color: var(--gold); }
-        .btn--icon.is-active:hover { color: var(--gold); border-color: var(--gold); background: rgba(212,176,76,0.10); }
+        .btn--icon:hover { color: var(--danger); background: transparent; opacity: 1; }
+        .btn--icon.btn--icon-neutral:hover { color: var(--gold); background: transparent; opacity: 1; }
+        .btn--icon.btn--icon-ok:hover { color: #4ade80; background: transparent; opacity: 1; }
+        .btn--icon.is-active { color: var(--gold); }
+        .btn--icon.is-active:hover { color: var(--gold); background: rgba(212,176,76,0.10); }
         .btn--whatsapp { background: #25D366; color: #0A0A0A; border: none; text-align: center; }
         .btn--whatsapp:hover { background: #1fb855; opacity: 1; }
+        .menu { position: relative; display: inline-block; }
+        .menu__panel {
+            position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 210px;
+            background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 6px;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, .45);
+        }
+        .menu__panel[hidden] { display: none; }
+        .menu__panel form { margin: 0; }
+        .menu__item {
+            display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+            padding: 8px 10px; border-radius: 7px; color: var(--ink); text-decoration: none;
+            background: transparent; border: 0; cursor: pointer; font-size: .8rem; font-family: 'Montserrat', sans-serif;
+        }
+        .menu__item:hover { background: var(--panel-2); color: var(--gold); }
+        .menu__item.is-danger { color: var(--danger); }
+        .menu__item.is-danger:hover { color: #fca5a5; }
+        .menu__item svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
         .inline { display: inline; }
 
         .slot-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
@@ -940,6 +957,46 @@
                 } catch (e) {
                     // The picker is already open or the browser blocked it.
                 }
+            });
+        })();
+    </script>
+
+    <script>
+        (function () {
+            function closeMenus(except) {
+                document.querySelectorAll('[data-menu]').forEach(function (menu) {
+                    if (menu === except) return;
+                    var panel = menu.querySelector('[data-menu-panel]');
+                    var trigger = menu.querySelector('[data-menu-trigger]');
+                    if (panel) panel.setAttribute('hidden', '');
+                    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+                });
+            }
+
+            document.addEventListener('click', function (event) {
+                var trigger = event.target.closest('[data-menu-trigger]');
+
+                if (trigger) {
+                    var menu = trigger.closest('[data-menu]');
+                    var panel = menu ? menu.querySelector('[data-menu-panel]') : null;
+                    if (!panel) return;
+                    var isOpen = !panel.hasAttribute('hidden');
+                    closeMenus(null);
+                    if (!isOpen) {
+                        panel.removeAttribute('hidden');
+                        trigger.setAttribute('aria-expanded', 'true');
+                    }
+                    event.preventDefault();
+                    return;
+                }
+
+                if (!event.target.closest('[data-menu-panel]')) {
+                    closeMenus(null);
+                }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') closeMenus(null);
             });
         })();
     </script>

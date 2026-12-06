@@ -116,9 +116,8 @@
                             @endif
                         </td>
                         <td>
-                            <div class="fin-actions">
+                            <div class="fin-actions" style="align-items:center;">
                                 @if ($contract)
-                                    <a href="{{ route('finance.contracts.edit', ['contract' => $contract, 'return_to' => url()->full()]) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Editar" aria-label="Editar"><x-icon name="edit" /></a>
                                     @if (! $isFormer)
                                         @if ($contract->isPix())
                                             <a href="{{ route('finance.invoices.create', ['contract' => $contract->id, 'return_to' => url()->full()]) }}" class="btn btn--small">Cobrança</a>
@@ -126,10 +125,13 @@
                                             <a href="{{ route('finance.payments.index', ['contract' => $contract->id, 'return_to' => url()->full()]) }}" class="btn btn--small">Registrar cartão</a>
                                         @endif
                                     @endif
+                                    <x-menu>
+                                        <a class="menu__item" href="{{ route('finance.contracts.edit', ['contract' => $contract, 'return_to' => url()->full()]) }}"><x-icon name="edit" /> Editar</a>
+                                        <a class="menu__item" href="{{ route('sales.prospects.show', $prospect) }}"><x-icon name="external" /> Prospect</a>
+                                    </x-menu>
                                 @else
                                     <a href="{{ route('finance.contracts.create', ['prospect' => $prospect, 'return_to' => url()->full()]) }}" class="btn btn--small">Vincular contrato</a>
                                 @endif
-                                <a href="{{ route('sales.prospects.show', $prospect) }}" class="btn btn--small btn--icon btn--icon-neutral" title="Prospect" aria-label="Prospect"><x-icon name="external" /></a>
                             </div>
                         </td>
                     </tr>
