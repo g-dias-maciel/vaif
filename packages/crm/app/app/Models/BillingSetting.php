@@ -39,11 +39,13 @@ class BillingSetting extends Model
         'dunning_whatsapp_message',
         'payment_instructions',
         'receipt_footer',
+        'company_reserve_bps',
     ];
 
     protected $casts = [
         'default_due_day' => 'integer',
         'invoice_lead_days' => 'integer',
+        'company_reserve_bps' => 'integer',
     ];
 
     public static function current(): self
@@ -108,5 +110,18 @@ class BillingSetting extends Model
     public function invoiceLeadDays(): int
     {
         return max(0, (int) ($this->invoice_lead_days ?? 3));
+    }
+
+    /**
+     * Default share of the month's profit kept in the company, 0–100.
+     */
+    public function companyReservePercent(): float
+    {
+        return round(max(0, min(10000, (int) $this->company_reserve_bps)) / 100, 2);
+    }
+
+    public function companyReserveBps(): int
+    {
+        return max(0, min(10000, (int) $this->company_reserve_bps));
     }
 }

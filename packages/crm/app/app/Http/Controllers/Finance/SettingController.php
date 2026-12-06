@@ -33,7 +33,12 @@ class SettingController extends Controller
             'dunning_whatsapp_message' => ['nullable', 'string', 'max:5000'],
             'payment_instructions' => ['nullable', 'string', 'max:5000'],
             'receipt_footer' => ['nullable', 'string', 'max:2000'],
+            'company_reserve_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
+
+        $reservePercent = (float) ($data['company_reserve_percent'] ?? 0);
+        unset($data['company_reserve_percent']);
+        $data['company_reserve_bps'] = (int) round($reservePercent * 100);
 
         BillingSetting::current()->update($data);
 

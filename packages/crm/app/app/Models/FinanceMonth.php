@@ -25,6 +25,7 @@ class FinanceMonth extends Model
         'id',
         'month',
         'saved_cents',
+        'reserve_cents',
         'notes',
         'closed_at',
     ];
@@ -32,6 +33,7 @@ class FinanceMonth extends Model
     protected $casts = [
         'month' => 'date',
         'saved_cents' => 'integer',
+        'reserve_cents' => 'integer',
         'closed_at' => 'datetime',
     ];
 
@@ -42,5 +44,14 @@ class FinanceMonth extends Model
             ->first();
 
         return $row?->saved_cents;
+    }
+
+    public static function reserveFor(Carbon $month): ?int
+    {
+        $row = static::query()
+            ->whereDate('month', $month->copy()->startOfMonth()->toDateString())
+            ->first();
+
+        return $row?->reserve_cents;
     }
 }

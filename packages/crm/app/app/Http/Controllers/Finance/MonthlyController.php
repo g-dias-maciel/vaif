@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Finance;
 use App\Enums\ExpenseStatus;
 use App\Http\Controllers\Controller;
 use App\Models\BillingExpense;
+use App\Models\BillingSetting;
 use App\Models\FinanceDistribution;
 use App\Models\FinanceMonth;
 use App\Models\FinancePartner;
@@ -67,17 +68,29 @@ class MonthlyController extends Controller
             ->get()
             ->groupBy('paid_by_partner_id');
 
-        $savedOverride = FinanceMonth::savedFor($start);
+        $monthRow = FinanceMonth::query()
+            ->whereDate('month', $start->toDateString())
+            ->first();
+        $savedOverride = $monthRow?->saved_cents;
+
+        $summary = $report->summary($month);
+        $setting = BillingSetting::current();
+        $reserveOverride = $monthRow?->reserve_cents;
+        $reserveCents = $reserveOverride
+            ?? (int) round(max(0, (int) $summary['profit_cents']) * $setting->companyReserveBps() / 10000);
 
         return view('finance.month', [
             'month' => $month,
-            'summary' => $report->summary($month),
+            'summary' => $summary,
             'entries' => $ledger->entriesForMonth($month),
             'expenses' => $expenses,
             'partners' => $partners,
             'distributions' => $distributions,
             'unreimbursed' => $unreimbursed,
             'savedOverride' => $savedOverride,
+            'reserveCents' => max(0, $reserveCents),
+            'reservePercent' => $setting->companyReservePercent(),
+            'reserveOverride' => $reserveOverride !== null,
         ]);
     }
 }

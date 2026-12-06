@@ -53,6 +53,12 @@
             <input type="number" min="0" max="30" name="invoice_lead_days" value="{{ old('invoice_lead_days', $setting->invoice_lead_days ?? 3) }}" required>
         </label>
 
+        <label>
+            Guardar na empresa (% do lucro)
+            <input type="number" step="0.01" min="0" max="100" name="company_reserve_percent" value="{{ old('company_reserve_percent', number_format($setting->companyReservePercent(), 2, '.', '')) }}">
+            <span class="fin-mini">Sugestão aplicada ao abrir o mês. Dá para ajustar o valor em cada mês.</span>
+        </label>
+
         <label class="full">
             E-mail para aprovação de faturas
             <input type="text" name="invoice_approval_email" value="{{ old('invoice_approval_email', $setting->invoice_approval_email) }}" placeholder="financeiro@vaif.com.br (vazio usa o e-mail admin)">

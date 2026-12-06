@@ -9,7 +9,8 @@
 
 @php
     $profit = (int) $summary['profit_cents'];
-    $distributable = max(0, $profit);
+    $reserve = max(0, (int) $reserveCents);
+    $distributable = max(0, $profit - $reserve);
     $profitRows = $distributions->where('kind', \App\Models\FinanceDistribution::KIND_PROFIT)->keyBy('partner_id');
     $reimbursementRows = $distributions->where('kind', \App\Models\FinanceDistribution::KIND_REIMBURSEMENT)->keyBy('partner_id');
 @endphp
@@ -271,6 +272,12 @@
                 <div class="fin-card">
                     <div class="label">Lucro distribuível</div>
                     <div class="value {{ $distributable > 0 ? 'fin-tone-ok' : 'fin-tone-muted' }}"><x-money :cents="$distributable" /></div>
+                    <div class="hint">Lucro − reserva da empresa</div>
+                </div>
+                <div class="fin-card">
+                    <div class="label">Reserva da empresa</div>
+                    <div class="value"><x-money :cents="$reserve" /></div>
+                    <div class="hint">{{ $reserveOverride ? 'Definida para este mês' : number_format($reservePercent, 2, ',', '.').'% do lucro' }}</div>
                 </div>
                 <div class="fin-card">
                     <div class="label">Distribuído</div>
@@ -290,6 +297,25 @@
                 @csrf
                 <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
 
+                <div class="fin-partner">
+                    <div class="fin-partner__head">
+                        <div>
+                            <div class="fin-partner__name">Guardar na empresa</div>
+                            <div class="fin-mini">Reserva antes de dividir o lucro entre os sócios.</div>
+                        </div>
+                    </div>
+                    <div class="sales-form" style="display:grid;grid-template-columns:1fr 2fr;gap:14px;align-items:end;">
+                        <label>
+                            Reserva (R$)
+                            <input type="number" step="0.01" min="0" name="reserve" value="{{ number_format($reserve / 100, 2, '.', '') }}" data-reserve-input>
+                        </label>
+                        <p class="fin-mini" style="margin:0;">
+                            Sugestão de {{ number_format($reservePercent, 2, ',', '.') }}% do lucro.
+                            O restante (<x-money :cents="$distributable" />) é dividido pela participação.
+                        </p>
+                    </div>
+                </div>
+
                 @foreach ($partners as $partner)
                     @php
                         $profitRow = $profitRows->get($partner->id);
@@ -301,7 +327,7 @@
                         $reimbursementValue = $partnerExpenses->sum('amount_cents') / 100;
                     @endphp
 
-                    <div class="fin-partner" data-partner-row>
+                    <div class="fin-partner" data-partner-row data-share-bps="{{ $partner->share_bps }}">
                         <div class="fin-partner__head">
                             <div>
                                 <div class="fin-partner__name">{{ $partner->name }}</div>
@@ -350,8 +376,16 @@
                 @endforeach
 
                 <div class="fin-actions">
-                    <button type="submit" class="btn">Salvar distribuição</button>
+                    <button type="submit" name="action" value="auto" class="btn btn--ghost"
+                            onclick="return confirm('Distribuir o lucro restante pela participação de cada sócio?')">
+                        <x-icon name="rotate" /> Distribuir pela participação
+                    </button>
+                    <button type="submit" name="action" value="manual" class="btn">Salvar distribuição</button>
                 </div>
+                <p class="fin-mini" style="margin-top:8px;">
+                    <strong>Distribuir</strong> calcula (lucro − reserva) pela participação de cada sócio.
+                    <strong>Salvar</strong> mantém os valores que você ajustou à mão.
+                </p>
             </form>
 
             @if ($distributions->isNotEmpty())
@@ -415,6 +449,25 @@
                 checkbox.addEventListener('change', () => refresh(row));
             });
             refresh(row);
+        });
+
+        const reserveInput = document.querySelector('[data-reserve-input]');
+        const profitCents = {{ (int) $profit }};
+
+        reserveInput?.addEventListener('input', () => {
+            const reserveCents = Math.round((parseFloat(reserveInput.value || '0') || 0) * 100);
+            const remainder = Math.max(0, profitCents - reserveCents);
+
+            document.querySelectorAll('[data-partner-row]').forEach((row) => {
+                const bps = parseFloat(row.dataset.shareBps || '0') || 0;
+                const input = row.querySelector('[data-profit-input]');
+
+                if (input) {
+                    input.value = (Math.round(remainder * bps / 10000) / 100).toFixed(2);
+                }
+
+                refresh(row);
+            });
         });
     })();
 </script>
