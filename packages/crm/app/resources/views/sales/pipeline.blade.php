@@ -1,5 +1,7 @@
 @extends('layouts.app')
 
+@section('main-class', $view === 'kanban' ? 'is-wide' : '')
+
 @section('title', 'Pipeline de vendas')
 
 @section('content')

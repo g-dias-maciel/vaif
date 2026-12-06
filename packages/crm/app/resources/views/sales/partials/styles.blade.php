@@ -45,7 +45,7 @@
     .activity-meta { color: var(--muted); font-size: .68rem; margin-top: 5px; }
     .kanban { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
     .kanban-col {
-        flex: 0 0 280px; width: 280px; background: var(--bg); border: 1px solid var(--border);
+        flex: 1 1 200px; min-width: 200px; background: var(--bg); border: 1px solid var(--border);
         border-radius: 12px; display: flex; flex-direction: column; max-height: calc(100vh - 300px);
     }
     .kanban-col.is-over { border-color: var(--gold); background: rgba(212, 176, 76, .06); }

@@ -130,6 +130,7 @@
 
         .app-main { flex: 1; min-width: 0; margin-left: 258px; }
         main { max-width: 1180px; margin: 0 auto; padding: 30px 30px 60px; }
+        main.is-wide { max-width: none; }
 
         .mobile-bar { display: none; }
         .backdrop { display: none; }
@@ -795,7 +796,7 @@
                     <a class="brand" href="{{ $navUser->isArtist() ? route('dashboard') : ($navUser->isSales() ? route('sales.dashboard') : route('artists.index')) }}">VAIF <span>CRM</span></a>
                 </div>
 
-                <main>
+                <main class="@yield('main-class')">
                     @if (session('status'))
                         <div class="flash">{{ session('status') }}</div>
                     @endif
