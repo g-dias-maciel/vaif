@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Sales;
 
 use App\Http\Controllers\Controller;
 use App\Models\Prospect;
-use App\Models\ProspectContract;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -24,7 +23,6 @@ class SalesDashboardController extends Controller
         $callsToday = Prospect::dueCalls(2)->count();
         $noShows = Prospect::where('call_outcome', Prospect::CALL_OUTCOME_NO_SHOW)->count();
         $proposals = Prospect::active()->where('stage_key', 'proposta')->count();
-        $mrrCents = (int) ProspectContract::active()->sum('monthly_value_cents');
 
         $today = Prospect::dueCalls(2)->with(['stage', 'owner', 'activeContract'])->limit(40)->get();
         $awaiting = Prospect::awaitingOutcome()->with(['stage', 'owner', 'activeContract'])->limit(40)->get();
@@ -74,7 +72,6 @@ class SalesDashboardController extends Controller
             'callsToday',
             'noShows',
             'proposals',
-            'mrrCents',
             'queues',
         ));
     }

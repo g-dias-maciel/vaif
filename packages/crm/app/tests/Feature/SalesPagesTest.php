@@ -26,18 +26,9 @@ class SalesPagesTest extends TestCase
         ]);
     }
 
-    public function test_dashboard_shows_active_counts_and_mrr(): void
+    public function test_dashboard_shows_the_action_queues(): void
     {
         [$active, $backlog, $campaign] = $this->seedPipeline();
-
-        $active->contracts()->create([
-            'plan' => 'semestral',
-            'monthly_value_cents' => 180_000,
-            'total_value_cents' => 990_000,
-            'start_date' => now()->toDateString(),
-            'status' => 'active',
-            'signed_at' => now(),
-        ]);
 
         $this->actingAs($this->sales)
             ->get('/sales')
@@ -45,7 +36,7 @@ class SalesPagesTest extends TestCase
             ->assertSee('Cockpit de vendas')
             ->assertSee('Follow-up')
             ->assertSee('Artista Ativo')
-            ->assertSee('R$ 1.800');
+            ->assertDontSee('MRR contratado');
     }
 
     public function test_pipeline_lists_active_prospects_only(): void

@@ -40,10 +40,6 @@
             <div class="stat-value">{{ $proposals }}</div>
             <div class="stat-label">Em proposta</div>
         </div>
-        <div class="stat-card">
-            <div class="stat-value">R$ {{ number_format($mrrCents / 100, 0, ',', '.') }}</div>
-            <div class="stat-label">MRR contratado</div>
-        </div>
     </div>
 
     @foreach ($queues as $queue)
