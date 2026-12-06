@@ -5,20 +5,26 @@
 @section('content')
 @include('sales.partials.styles')
 
-<div class="panel">
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:20px;">
+<div class="panel" style="padding:16px 18px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:14px;">
         <div>
             <h1 style="margin:0;">Pipeline</h1>
-            <p class="meta" style="margin-top:6px;">{{ $prospects->count() }} prospect(s) neste filtro.</p>
+            <p class="meta" style="margin-top:6px;">{{ $prospects->count() }} lead(s) neste filtro.</p>
         </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
             <a href="{{ route('sales.prospects.create') }}" class="btn">Novo prospect</a>
             <a href="{{ route('sales.backlog') }}" class="btn btn--ghost">Ver reativação</a>
             <a href="{{ route('sales.dashboard') }}" class="btn btn--ghost">Cockpit</a>
         </div>
     </div>
 
+    <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <a href="{{ route('sales.pipeline', array_merge(request()->except('view'), ['view' => 'kanban'])) }}" class="btn btn--small {{ $view === 'kanban' ? '' : 'btn--ghost' }}">Kanban</a>
+        <a href="{{ route('sales.pipeline', array_merge(request()->except('view'), ['view' => 'list'])) }}" class="btn btn--small {{ $view === 'list' ? '' : 'btn--ghost' }}">Lista</a>
+    </div>
+
     <form method="get" data-auto-filter action="{{ route('sales.pipeline') }}" class="sales-toolbar">
+        <input type="hidden" name="view" value="{{ $view }}">
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Buscar por nome, Instagram ou WhatsApp">
 
         <select name="status">
@@ -49,46 +55,140 @@
         </select>
 
         <button type="submit" class="btn btn--small">Filtrar</button>
-        <a href="{{ route('sales.pipeline') }}" class="btn btn--ghost btn--small">Limpar</a>
+        <a href="{{ route('sales.pipeline', ['view' => $view]) }}" class="btn btn--ghost btn--small">Limpar</a>
     </form>
 
-    @if ($prospects->isEmpty())
-        <p class="sales-empty">Nenhum prospect encontrado com esses filtros.</p>
+    @if ($view === 'list')
+        @include('sales.partials.pipeline-table')
+    @elseif ($prospects->isEmpty())
+        <p class="sales-empty">Nenhum lead encontrado com esses filtros.</p>
     @else
-        <table class="sales-table">
-            <thead>
-                <tr>
-                    <th>Prospect</th>
-                    <th>Produto indicado</th>
-                    <th>Receita</th>
-                    <th>Estágio</th>
-                    <th>Dono</th>
-                    <th>Próxima ação</th>
-                    <th>Atualizado</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($prospects as $prospect)
-                    <tr>
-                        <td>
-                            <a href="{{ route('sales.prospects.show', $prospect) }}"><strong>{{ $prospect->name }}</strong></a>
-                            <div class="sales-sub">
-                                {{ $prospect->displayPhone() }}
-                                @if ($prospect->instagram)
-                                    · &#64;{{ $prospect->instagram }}
+        <div class="kanban">
+            @foreach ($columns as $column)
+                @php
+                    $items = $grouped[$column->key] ?? collect();
+                @endphp
+                <div class="kanban-col" data-stage="{{ $column->key }}">
+                    <div class="kanban-col-head">
+                        <span>{{ $column->label_pt }}</span>
+                        <span class="kanban-count">{{ $items->count() }}</span>
+                    </div>
+                    <div class="kanban-col-body">
+                        @foreach ($items as $prospect)
+                            @php
+                                $chip = $prospect->booked_call_at
+                                    ? 'Call '.$prospect->booked_call_at->format('d/m H:i')
+                                    : ($prospect->next_action_at ? 'Próx. '.$prospect->next_action_at->format('d/m H:i') : null);
+                            @endphp
+                            <div class="kanban-card" draggable="true"
+                                 data-id="{{ $prospect->id }}"
+                                 data-stage="{{ $prospect->stage_key }}"
+                                 data-url="{{ route('sales.prospects.stage', $prospect) }}">
+                                <div class="kanban-card-top">
+                                    <a href="{{ route('sales.prospects.show', $prospect) }}" class="kanban-card-name">{{ $prospect->name }}</a>
+                                    @include('sales.partials.band', ['prospect' => $prospect])
+                                </div>
+                                <div class="kanban-card-meta">
+                                    {{ $prospect->revenueLabel() }}
+                                    <span class="kanban-dot">·</span> score {{ $prospect->score }}
+                                    <span class="kanban-dot">·</span> {{ $prospect->owner?->name ?? 'sem dono' }}
+                                </div>
+                                <div class="kanban-card-sub">
+                                    {{ $prospect->displayPhone() }}
+                                    @if ($prospect->instagram) · &#64;{{ $prospect->instagram }} @endif
+                                </div>
+                                @if ($chip)
+                                    <span class="kanban-time">{{ $chip }}</span>
                                 @endif
                             </div>
-                        </td>
-                        <td>@include('sales.partials.band', ['prospect' => $prospect])</td>
-                        <td>{{ $prospect->revenueLabel() }}</td>
-                        <td>{{ $prospect->stage?->label_pt ?? '—' }}</td>
-                        <td>{{ $prospect->owner?->name ?? '—' }}</td>
-                        <td>{{ $prospect->next_action_at?->format('d/m H:i') ?? '—' }}</td>
-                        <td>{{ $prospect->updated_at?->format('d/m/Y H:i') ?? '—' }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+                        @endforeach
+
+                        @if ($items->isEmpty())
+                            <p class="kanban-empty">—</p>
+                        @endif
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <script>
+            (function () {
+                var token = '{{ csrf_token() }}';
+                var dragging = null;
+
+                function updateCounts() {
+                    document.querySelectorAll('.kanban-col').forEach(function (col) {
+                        var badge = col.querySelector('.kanban-count');
+                        if (badge) badge.textContent = col.querySelectorAll('.kanban-card').length;
+                    });
+                }
+
+                document.querySelectorAll('.kanban-card').forEach(function (card) {
+                    card.addEventListener('dragstart', function (e) {
+                        dragging = card;
+                        card.classList.add('is-dragging');
+                        if (e.dataTransfer) {
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', card.dataset.id || '');
+                        }
+                    });
+                    card.addEventListener('dragend', function () {
+                        card.classList.remove('is-dragging');
+                        dragging = null;
+                    });
+                });
+
+                document.querySelectorAll('.kanban-col').forEach(function (col) {
+                    col.addEventListener('dragover', function (e) {
+                        e.preventDefault();
+                        col.classList.add('is-over');
+                    });
+                    col.addEventListener('dragleave', function () {
+                        col.classList.remove('is-over');
+                    });
+                    col.addEventListener('drop', function (e) {
+                        e.preventDefault();
+                        col.classList.remove('is-over');
+
+                        if (!dragging) return;
+
+                        var card = dragging;
+                        var targetStage = col.dataset.stage;
+                        if (!targetStage || targetStage === card.dataset.stage) return;
+
+                        var body = col.querySelector('.kanban-col-body');
+                        if (!body) return;
+
+                        var previousBody = card.parentElement;
+                        body.appendChild(card);
+                        card.dataset.stage = targetStage;
+                        updateCounts();
+
+                        fetch(card.dataset.url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-CSRF-TOKEN': token
+                            },
+                            body: JSON.stringify({ stage_key: targetStage })
+                        }).then(function (resp) {
+                            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                            return resp.json();
+                        }).then(function (data) {
+                            if (!data.ok) throw new Error(data.error || 'erro');
+                        }).catch(function () {
+                            if (previousBody) previousBody.appendChild(card);
+                            var revertCol = previousBody ? previousBody.closest('.kanban-col') : null;
+                            card.dataset.stage = revertCol ? revertCol.dataset.stage : '';
+                            updateCounts();
+                            alert('Não foi possível mover o lead. Tente novamente.');
+                        });
+                    });
+                });
+            })();
+        </script>
     @endif
 </div>
 @endsection

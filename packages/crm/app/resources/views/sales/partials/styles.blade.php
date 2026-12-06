@@ -43,4 +43,34 @@
     .activity-body strong { font-size: .88rem; }
     .activity-body p { color: var(--ink); font-size: .84rem; margin: 4px 0 0; white-space: pre-wrap; }
     .activity-meta { color: var(--muted); font-size: .68rem; margin-top: 5px; }
+    .kanban { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
+    .kanban-col {
+        flex: 0 0 280px; width: 280px; background: var(--bg); border: 1px solid var(--border);
+        border-radius: 12px; display: flex; flex-direction: column; max-height: calc(100vh - 300px);
+    }
+    .kanban-col.is-over { border-color: var(--gold); background: rgba(212, 176, 76, .06); }
+    .kanban-col-head {
+        display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        padding: 10px 12px; border-bottom: 1px solid var(--border);
+        font-size: .68rem; text-transform: uppercase; letter-spacing: .8px; color: var(--muted);
+    }
+    .kanban-count { color: var(--gold); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
+    .kanban-col-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 60px; }
+    .kanban-card {
+        background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+        padding: 10px 12px; cursor: grab; transition: border-color .15s ease;
+    }
+    .kanban-card:hover { border-color: var(--gold); }
+    .kanban-card.is-dragging { opacity: .45; }
+    .kanban-card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .kanban-card-name { color: var(--ink); font-weight: 600; font-size: .86rem; text-decoration: none; }
+    .kanban-card-name:hover { color: var(--gold); }
+    .kanban-card-meta { color: var(--muted); font-size: .74rem; margin-top: 5px; }
+    .kanban-card-sub { color: var(--muted); font-size: .72rem; margin-top: 2px; }
+    .kanban-dot { color: var(--border); }
+    .kanban-time {
+        display: inline-block; margin-top: 7px; font-size: .7rem; color: var(--gold);
+        border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px;
+    }
+    .kanban-empty { color: var(--muted); text-align: center; font-size: .8rem; padding: 8px 0; }
 </style>

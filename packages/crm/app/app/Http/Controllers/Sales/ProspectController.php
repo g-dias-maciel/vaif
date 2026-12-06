@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\Sales\ProspectHandoffService;
 use App\Services\Sales\OutreachDrafter;
 use App\Services\WahaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -28,6 +29,7 @@ class ProspectController extends Controller
     {
         Gate::authorize('viewAny', Prospect::class);
 
+        $view = $request->query('view') === 'list' ? 'list' : 'kanban';
         $status = (string) $request->query('status', Prospect::STATUS_ACTIVE);
 
         if (! in_array($status, [Prospect::STATUS_ACTIVE, Prospect::STATUS_BACKLOG, Prospect::STATUS_ARCHIVED], true)) {
@@ -64,12 +66,25 @@ class ProspectController extends Controller
             });
         }
 
-        $prospects = $query->orderByDesc('updated_at')->limit(200)->get();
+        $prospects = $query->orderByDesc('updated_at')->limit(400)->get();
         $stages = ProspectStage::orderBy('sort_order')->get();
         $owners = User::whereIn('role', [User::ROLE_SALES, User::ROLE_STAFF])->orderBy('name')->get();
         $bands = Prospect::bandLabels();
 
-        return view('sales.pipeline', compact('prospects', 'stages', 'owners', 'bands', 'status'));
+        // Kanban columns: open stages only. Won/lost are outcomes, not columns.
+        $columns = $stages->where('is_open', true)->values();
+        $grouped = $prospects->groupBy('stage_key');
+
+        return view('sales.pipeline', compact(
+            'prospects',
+            'stages',
+            'owners',
+            'bands',
+            'status',
+            'view',
+            'columns',
+            'grouped',
+        ));
     }
 
     public function create(Request $request): View
@@ -189,7 +204,7 @@ class ProspectController extends Controller
             ->with('status', 'Prospect atualizado.');
     }
 
-    public function updateStage(UpdateStageRequest $request, Prospect $prospect): RedirectResponse
+    public function updateStage(UpdateStageRequest $request, Prospect $prospect): RedirectResponse|JsonResponse
     {
         Gate::authorize('update', $prospect);
         $this->ensureCanWork($request, $prospect);
@@ -199,10 +214,18 @@ class ProspectController extends Controller
         $to = $data['stage_key'];
 
         if ($to === 'ganho') {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'error' => 'O handoff ainda não está disponível.'], 422);
+            }
+
             return back()->with('error', 'O handoff ainda não está disponível. Mantenha o prospect em Proposta.');
         }
 
         if ($from === $to) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => true, 'stage_key' => $to, 'unchanged' => true]);
+            }
+
             return back()->with('status', 'O prospect já está neste estágio.');
         }
 
@@ -249,6 +272,10 @@ class ProspectController extends Controller
             ],
             'completed_at' => now(),
         ]);
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'stage_key' => $to, 'label' => $toLabel]);
+        }
 
         return back()->with('status', 'Estágio atualizado para '.$toLabel.'.');
     }

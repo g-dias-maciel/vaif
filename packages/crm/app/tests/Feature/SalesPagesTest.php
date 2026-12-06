@@ -39,6 +39,62 @@ class SalesPagesTest extends TestCase
             ->assertDontSee('MRR contratado');
     }
 
+    public function test_pipeline_kanban_renders_open_stage_columns(): void
+    {
+        $this->seedPipeline();
+
+        $this->actingAs($this->sales)
+            ->get('/sales/pipeline')
+            ->assertOk()
+            ->assertSee('kanban')
+            ->assertSee('Novo')
+            ->assertSee('Qualificado')
+            ->assertSee('Call agendada')
+            ->assertSee('Call realizada')
+            ->assertSee('Proposta')
+            ->assertSee('Nutrição');
+    }
+
+    public function test_pipeline_list_view_renders_the_table(): void
+    {
+        $this->seedPipeline();
+
+        $this->actingAs($this->sales)
+            ->get('/sales/pipeline?view=list')
+            ->assertOk()
+            ->assertSee('Produto indicado')
+            ->assertSee('Atualizado');
+    }
+
+    public function test_dragging_a_lead_updates_its_stage(): void
+    {
+        [$active, $backlog] = $this->seedPipeline();
+
+        $this->actingAs($this->sales)
+            ->postJson(route('sales.prospects.stage', $active), ['stage_key' => 'qualificado'])
+            ->assertOk()
+            ->assertJson(['ok' => true, 'stage_key' => 'qualificado']);
+
+        $this->assertSame('qualificado', $active->fresh()->stage_key);
+    }
+
+    public function test_kanban_does_not_show_won_clients(): void
+    {
+        $this->seedPipeline();
+
+        $client = Prospect::create([
+            'name' => 'Cliente Ganho Kanban',
+            'whatsapp_e164' => '+5511999990600',
+            'status' => Prospect::STATUS_ACTIVE,
+            'stage_key' => 'ganho',
+        ]);
+
+        $this->actingAs($this->sales)
+            ->get('/sales/pipeline')
+            ->assertOk()
+            ->assertDontSee('Cliente Ganho Kanban');
+    }
+
     public function test_pipeline_lists_active_prospects_only(): void
     {
         [$active, $backlog] = $this->seedPipeline();
@@ -193,7 +249,7 @@ class SalesPagesTest extends TestCase
         ]);
 
         $this->actingAs($this->sales)
-            ->get('/sales/pipeline')
+            ->get('/sales/pipeline?view=list')
             ->assertOk()
             ->assertSee('Artista Cliente')
             ->assertSee('Cliente · Semestral');
