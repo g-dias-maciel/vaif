@@ -115,9 +115,11 @@ auto-creates on first use (`CREATE TABLE IF NOT EXISTS` in
 `lib/artists/store.php`). A copy of the schema lives in
 `migrations/001_artists.sql` if you prefer to run it manually.
 
-Artist photo uploads need a raised request-size limit; `deploy/nginx.conf`
-sets `client_max_body_size 25M`. Also ensure the PHP-FPM pool allows it —
-`upload_max_filesize = 20M` and `post_max_size = 25M` (or higher) in `php.ini`.
+Artist photo uploads need a raised request-size limit. The image already ships
+`deploy/php.ini` (`upload_max_filesize = 20M`, `post_max_size = 64M`) and
+`deploy/nginx.conf` (`client_max_body_size 64M`). If you override the image's
+PHP config on Coolify, keep those values in sync or 15 MB uploads will be
+rejected before the application can validate them.
 
 
 ---

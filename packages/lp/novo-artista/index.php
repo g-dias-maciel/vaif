@@ -20,6 +20,7 @@ require_once __DIR__ . '/../lib/artists/intake-form.php';
 
 function intake_page_head(string $title): void
 {
+    $cssUrl = htmlspecialchars(intake_asset_url('form.css'), ENT_QUOTES, 'UTF-8');
     echo '<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -31,7 +32,7 @@ function intake_page_head(string $title): void
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/novo-artista/form.css">
+    <link rel="stylesheet" href="' . $cssUrl . '">
 </head>
 <body>';
 }
@@ -96,7 +97,8 @@ foreach ([
 $formHtml = render_artist_intake_form($prefill, 'create', 0, '', $token);
 
 intake_page_head('Cadastro de Artista');
+$jsUrl = htmlspecialchars(intake_asset_url('form.js'), ENT_QUOTES, 'UTF-8');
 echo '<main class="intake-shell">' . $formHtml . '</main>
-<script src="/novo-artista/form.js" defer></script>
+<script src="' . $jsUrl . '" defer></script>
 </body>
 </html>';

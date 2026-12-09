@@ -25,7 +25,9 @@ function admin_h(string $s): string
 
 function admin_render(string $title, string $body, bool $withFormCss = false): void
 {
-    $formCss = $withFormCss ? '<link rel="stylesheet" href="/novo-artista/form.css">' : '';
+    $formCss = $withFormCss
+        ? '<link rel="stylesheet" href="' . admin_h(intake_asset_url('form.css')) . '">'
+        : '';
     echo <<<HTML
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -195,7 +197,7 @@ HTML;
         . '<a href="' . admin_h($baseUrl) . '" class="admin-back">&larr; Voltar para a lista</a>'
         . $metaSection
         . $formHtml
-        . '<script src="/novo-artista/form.js" defer></script>'
+        . '<script src="' . admin_h(intake_asset_url('form.js')) . '" defer></script>'
         . '</div>';
 
     admin_render('Editar — ' . admin_h($displayName), $body, true);

@@ -24,6 +24,17 @@ function intake_value(array $values, string $key, string $default = ''): string
 }
 
 /**
+ * Append a content hash as a cache-buster. Nginx serves the intake assets with
+ * a 7-day TTL, so without this an updated form would keep running stale JS.
+ */
+function intake_asset_url(string $file): string
+{
+    $path = dirname(__DIR__, 2) . '/novo-artista/' . $file;
+    $version = is_file($path) ? substr((string) hash_file('sha256', $path), 0, 12) : '1';
+    return '/novo-artista/' . $file . '?v=' . $version;
+}
+
+/**
  * Render the full intake form.
  */
 function render_artist_intake_form(array $values, string $mode, int $id = 0, string $adminToken = '', string $intakeToken = ''): string
@@ -72,26 +83,28 @@ function render_artist_intake_form(array $values, string $mode, int $id = 0, str
     $formTitle = $isEdit ? 'Editar página do artista' : 'Criar minha página';
 
     // ---- Repeatable: portfolio ----
+    // Each row is indexed (portfolio_file[0][], portfolio_current[0], ...) so a
+    // row can hold several photos without PHP merging them across rows.
     $portfolioRows = '';
-    foreach ($values['portfolio'] ?? [] as $item) {
+    foreach ($values['portfolio'] ?? [] as $i => $item) {
         $src = is_array($item) ? ($item['src'] ?? '') : (string) $item;
         $alt = is_array($item) ? ($item['alt'] ?? '') : '';
         $currentLabel = $src !== '' ? '<span class="current-file">Atual: ' . htmlspecialchars($src, ENT_QUOTES, 'UTF-8') . '</span>' : '';
         $portfolioRows .= '
                 <div class="repeat-row">
                     ' . $currentLabel . '
-                    <input type="file" name="portfolio_file[]" accept="image/jpeg,image/png,image/webp">
-                    <input type="hidden" name="portfolio_current[]" value="' . htmlspecialchars($src, ENT_QUOTES, 'UTF-8') . '">
-                    <input type="text" name="portfolio_alt[]" placeholder="Legenda (ex.: Realismo leão no antebraço)" value="' . htmlspecialchars($alt, ENT_QUOTES, 'UTF-8') . '">
+                    <input type="file" name="portfolio_file[' . (int) $i . '][]" accept="image/jpeg,image/png,image/webp" multiple>
+                    <input type="hidden" name="portfolio_current[' . (int) $i . ']" value="' . htmlspecialchars($src, ENT_QUOTES, 'UTF-8') . '">
+                    <input type="text" name="portfolio_alt[' . (int) $i . ']" placeholder="Legenda (ex.: Realismo leão no antebraço)" value="' . htmlspecialchars($alt, ENT_QUOTES, 'UTF-8') . '">
                     <button type="button" class="row-remove" aria-label="Remover">&#10005;</button>
                 </div>';
     }
     if ($portfolioRows === '') {
         $portfolioRows = '
                 <div class="repeat-row">
-                    <input type="file" name="portfolio_file[]" accept="image/jpeg,image/png,image/webp">
-                    <input type="hidden" name="portfolio_current[]" value="">
-                    <input type="text" name="portfolio_alt[]" placeholder="Legenda (ex.: Realismo leão no antebraço)">
+                    <input type="file" name="portfolio_file[0][]" accept="image/jpeg,image/png,image/webp" multiple>
+                    <input type="hidden" name="portfolio_current[0]" value="">
+                    <input type="text" name="portfolio_alt[0]" placeholder="Legenda (ex.: Realismo leão no antebraço)">
                     <button type="button" class="row-remove" aria-label="Remover">&#10005;</button>
                 </div>';
     }
@@ -198,6 +211,14 @@ function render_artist_intake_form(array $values, string $mode, int $id = 0, str
     }
     $instagramPosts = htmlspecialchars($instagramPostsRaw, ENT_QUOTES, 'UTF-8');
 
+    // Hidden "picked file" row for single uploads. The JS reveals it (and fills
+    // the filename) once a photo is chosen; the Remover button lives in the
+    // markup so a chosen photo can always be cleared, even before JS runs.
+    $filePicked = '<div class="file-picked" data-file-picked hidden>'
+        . '<span class="file-name"></span>'
+        . '<button type="button" class="file-clear" data-file-clear>Remover</button>'
+        . '</div>';
+
     // ---- Opening days checkboxes ----
     $daysOptions = '';
     foreach (['Monday' => 'Segunda', 'Tuesday' => 'Terça', 'Wednesday' => 'Quarta', 'Thursday' => 'Quinta', 'Friday' => 'Sexta', 'Saturday' => 'Sábado'] as $dayVal => $dayLabel) {
@@ -223,7 +244,7 @@ function render_artist_intake_form(array $values, string $mode, int $id = 0, str
     }
 
     return <<<HTML
-<form id="intake-form" class="intake-form" data-mode="{$mode}" data-action="{$action}" novalidate>
+<form id="intake-form" class="intake-form" data-mode="{$mode}" data-action="{$action}" enctype="multipart/form-data" novalidate>
     {$hidden}
     <header class="intake-hero">
         <p class="intake-kicker">VAIF &middot; Artistas de Elite</p>
@@ -280,11 +301,13 @@ function render_artist_intake_form(array $values, string $mode, int $id = 0, str
             <label class="field">
                 <span class="field-label">Foto principal (perfil / capa)</span>
                 <input type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp">
+                {$filePicked}
                 <span class="field-hint">JPG, PNG ou WebP, até 15 MB.</span>
             </label>
             <label class="field">
                 <span class="field-label">Foto "sobre" (opcional)</span>
                 <input type="file" name="about_photo" accept="image/jpeg,image/png,image/webp">
+                {$filePicked}
                 <span class="field-hint">Sua foto no estúdio ou retrato.</span>
             </label>
         </div>
@@ -292,7 +315,7 @@ function render_artist_intake_form(array $values, string $mode, int $id = 0, str
 
     <section class="form-section">
         <h2 class="form-section-title"><span>4</span> Portfólio</h2>
-        <p class="form-intro">Adicione fotos dos seus melhores trabalhos. Quanto mais, melhor.</p>
+        <p class="form-intro">Adicione fotos dos seus melhores trabalhos. Você pode selecionar várias fotos de uma vez ou usar “+ Adicionar trabalho” para novas linhas. Cada foto deve ter no máximo 15 MB.</p>
         <div class="repeat" data-repeat="portfolio">
             <div class="repeat-rows">{$portfolioRows}</div>
             <button type="button" class="add-row">+ Adicionar trabalho</button>

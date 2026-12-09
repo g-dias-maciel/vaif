@@ -363,6 +363,63 @@ function artist_sanitize_bio(string $text): string
 // Media uploads
 // ================================================================
 
+/** Hard per-file ceiling for artist media: 15 MB (matches the form copy). */
+const ARTIST_MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+
+/**
+ * Convert a php.ini size shorthand ("8M", "512K", "1G", "1024") to bytes.
+ * Returns 0 for an empty value (meaning "unknown/unlimited").
+ */
+function artist_ini_bytes(string $value): int
+{
+    $value = trim($value);
+    if ($value === '') {
+        return 0;
+    }
+    $unit = strtolower(substr($value, -1));
+    $number = (float) $value;
+    // Fall through intentionally: each step multiplies by 1024.
+    switch ($unit) {
+        case 'g':
+            $number *= 1024;
+            // no break
+        case 'm':
+            $number *= 1024;
+            // no break
+        case 'k':
+            $number *= 1024;
+    }
+    return (int) $number;
+}
+
+/**
+ * Classify a normalized $_FILES entry that the caller intends to save.
+ *
+ * Returns '' when the file is usable, otherwise:
+ *   - 'too_large' — over the 15 MB ceiling (or PHP rejected it on size)
+ *   - 'partial'   — the upload was interrupted
+ *   - 'failed'    — any other upload failure
+ *
+ * UPLOAD_ERR_NO_FILE is treated as "nothing to report" so callers can skip it.
+ */
+function artist_upload_error(array $file): string
+{
+    $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($error === UPLOAD_ERR_NO_FILE) {
+        return '';
+    }
+    if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
+        return 'too_large';
+    }
+    if ($error === UPLOAD_ERR_PARTIAL) {
+        return 'partial';
+    }
+    if ($error !== UPLOAD_ERR_OK) {
+        return 'failed';
+    }
+    return ((int) ($file['size'] ?? 0)) > ARTIST_MAX_UPLOAD_BYTES ? 'too_large' : '';
+}
+
 /**
  * Validate an uploaded image and return its canonical extension (jpg/png/webp),
  * or '' when the file is not an accepted image.
@@ -400,7 +457,7 @@ function artist_save_upload(array $file, string $slug, string $baseName): string
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
         return '';
     }
-    if (($file['size'] ?? 0) > 15 * 1024 * 1024) {
+    if (($file['size'] ?? 0) > ARTIST_MAX_UPLOAD_BYTES) {
         return '';
     }
     $ext = artist_validate_image($file);
@@ -421,6 +478,31 @@ function artist_save_upload(array $file, string $slug, string $baseName): string
         return '';
     }
     return $filename;
+}
+
+/**
+ * Remove a stored upload group (e.g. every file for portfolio slot 0). Used when
+ * a slot is replaced so old photos that are no longer referenced do not linger.
+ */
+function artist_delete_upload_group(string $slug, string $baseName): void
+{
+    if (!preg_match('/^[a-z0-9][a-z0-9-]*$/', $slug)
+        || !preg_match('/^[a-z0-9][a-z0-9-]*$/', $baseName)) {
+        return;
+    }
+
+    $mediaDir = ARTISTS_DIR . '/' . $slug . '/media';
+    $patterns = [
+        $mediaDir . '/' . $baseName . '.*',
+        $mediaDir . '/' . $baseName . '-*',
+    ];
+    foreach ($patterns as $pattern) {
+        foreach (glob($pattern) ?: [] as $existing) {
+            if (is_file($existing)) {
+                @unlink($existing);
+            }
+        }
+    }
 }
 
 // ================================================================

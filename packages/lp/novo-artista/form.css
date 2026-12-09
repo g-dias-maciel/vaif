@@ -179,6 +179,42 @@ body {
     word-break: break-all;
 }
 
+.file-picked {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+/* Author CSS beats the UA `[hidden] { display: none }` rule. */
+.file-picked[hidden] {
+    display: none;
+}
+
+.file-picked .file-name {
+    margin-top: 0;
+    flex: 1 1 auto;
+}
+
+.file-clear {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.file-clear:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
 .field-hint {
     font-size: 0.75rem;
     color: var(--muted);

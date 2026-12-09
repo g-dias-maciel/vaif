@@ -29,6 +29,11 @@ RUN mkdir -p /var/cache/nginx /var/log/nginx \
 RUN rm -f /etc/nginx/http.d/default.conf
 COPY deploy/nginx.conf /etc/nginx/http.d/lp.conf
 
+# --- PHP config ---
+# Without this the base image keeps upload_max_filesize=2M / post_max_size=8M,
+# so the 15 MB artist photos the form promises are rejected before PHP runs.
+COPY deploy/php.ini /usr/local/etc/php/conf.d/zz-vaif.ini
+
 # --- App code ---
 # Use a separate stage so /app is owned by www-data (PHP-FPM runs as www-data
 # and needs to read it; files are read-only at runtime so nobody is fine too).

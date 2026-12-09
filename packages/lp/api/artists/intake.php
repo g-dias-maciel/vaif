@@ -57,6 +57,84 @@ function intake_file(string $key): array
     return $f;
 }
 
+/**
+ * Normalize a repeated file input whose slots may each hold several files
+ * (`name="x[0][]"` with the `multiple` attribute). Returns slot => list of
+ * normalized entries, preserving the slot order used by the hidden current/alt
+ * inputs. A legacy flat `name="x[]"` still maps one file per slot.
+ */
+function intake_file_slots(string $key): array
+{
+    $f = $_FILES[$key] ?? null;
+    if (!is_array($f) || !isset($f['name']) || !is_array($f['name'])) {
+        return [];
+    }
+
+    $slots = [];
+    foreach (array_keys($f['name']) as $i) {
+        $entries = [];
+        $names = $f['name'][$i];
+        $indexes = is_array($names) ? array_keys($names) : [null];
+        foreach ($indexes as $j) {
+            $pick = static function (string $field) use ($f, $i, $j) {
+                if (!isset($f[$field]) || !is_array($f[$field]) || !array_key_exists($i, $f[$field])) {
+                    return null;
+                }
+                $value = $f[$field][$i];
+                if ($j === null) {
+                    return $value;
+                }
+                return is_array($value) && array_key_exists($j, $value) ? $value[$j] : null;
+            };
+            $error = (int) ($pick('error') ?? UPLOAD_ERR_NO_FILE);
+            if ($error === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            $entries[] = [
+                'name'     => (string) ($pick('name') ?? ''),
+                'type'     => (string) ($pick('type') ?? ''),
+                'tmp_name' => (string) ($pick('tmp_name') ?? ''),
+                'error'    => $error,
+                'size'     => (int) ($pick('size') ?? 0),
+            ];
+        }
+        $slots[$i] = $entries;
+    }
+    return $slots;
+}
+
+/**
+ * Validate one uploaded image, failing the request with a clear message instead
+ * of silently dropping the photo.
+ */
+function intake_validate_upload_or_fail(array $file, string $label): void
+{
+    $error = artist_upload_error($file);
+    if ($error === 'too_large') {
+        fail(422, $label . ' muito grande (limite de 15 MB).');
+    }
+    if ($error === 'partial') {
+        fail(422, $label . ' não foi enviada por completo. Tente novamente.');
+    }
+    if ($error === 'failed') {
+        fail(422, $label . ' não pôde ser enviada. Tente novamente.');
+    }
+    if (artist_validate_image($file) === '') {
+        fail(422, $label . ' inválida. Envie uma imagem JPG, PNG ou WebP.');
+    }
+}
+
+/** Validate + save one uploaded image. */
+function intake_upload_or_fail(array $file, string $label, string $slug, string $baseName): string
+{
+    intake_validate_upload_or_fail($file, $label);
+    $saved = artist_save_upload($file, $slug, $baseName);
+    if ($saved === '') {
+        fail(500, 'Não foi possível salvar ' . $label . '. Tente novamente.');
+    }
+    return $saved;
+}
+
 function intake_str(string $key): string
 {
     $v = $_POST[$key] ?? '';
@@ -79,6 +157,15 @@ function respond(int $status, array $payload): never
 function fail(int $status, string $error): never
 {
     respond($status, ['success' => false, 'error' => $error]);
+}
+
+// When the whole request exceeds post_max_size, PHP silently discards $_POST and
+// $_FILES. Detect that up front so the artist gets an actionable message instead
+// of a misleading "invalid link" (the intake token is also gone).
+$contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+$postMax = artist_ini_bytes((string) ini_get('post_max_size'));
+if ($contentLength > 0 && $postMax > 0 && $contentLength > $postMax && $_POST === [] && $_FILES === []) {
+    fail(413, 'O envio é grande demais. Reduza o tamanho ou a quantidade de fotos e tente novamente.');
 }
 
 // ================================================================
@@ -291,61 +378,83 @@ if ($opens !== '' && $closes !== '' && $days !== []) {
 // Media uploads
 // ================================================================
 
-// Main profile / hero photo and about photo (single uploads).
+// ---- Upload pre-flight -----------------------------------------------
+// Validate every provided image before touching the filesystem. Otherwise a
+// later failure could leave a persisted update pointing at files we replaced.
 $profile = intake_file('profile_photo');
+$about = intake_file('about_photo');
+$portfolioSlots = intake_file_slots('portfolio_file');
+$baBeforeFiles = $hasCoberturas ? intake_files('ba_before_file') : [];
+$baAfterFiles = $hasCoberturas ? intake_files('ba_after_file') : [];
+
 if ($profile !== []) {
-    if (($profile['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_INI_SIZE) {
-        fail(422, 'Foto principal muito grande (limite de 15 MB).');
+    intake_validate_upload_or_fail($profile, 'Foto principal');
+}
+if ($about !== []) {
+    intake_validate_upload_or_fail($about, 'Foto "sobre"');
+}
+foreach ($portfolioSlots as $slotFiles) {
+    foreach ($slotFiles as $file) {
+        intake_validate_upload_or_fail($file, 'Imagem de portfólio');
     }
-    $saved = artist_save_upload($profile, $slug, 'hero');
-    if ($saved !== '') {
-        $data['profile_photo'] = $saved;
-        $data['hero_photo'] = $saved;
+}
+foreach ($baBeforeFiles as $file) {
+    if ($file !== null) {
+        intake_validate_upload_or_fail($file, 'Imagem de cobertura (antes)');
     }
+}
+foreach ($baAfterFiles as $file) {
+    if ($file !== null) {
+        intake_validate_upload_or_fail($file, 'Imagem de cobertura (depois)');
+    }
+}
+
+// Main profile / hero photo and about photo (single uploads).
+if ($profile !== []) {
+    $saved = intake_upload_or_fail($profile, 'Foto principal', $slug, 'hero');
+    $data['profile_photo'] = $saved;
+    $data['hero_photo'] = $saved;
 } elseif ($mode === 'create') {
     unset($data['profile_photo'], $data['hero_photo']);
 }
 
-$about = intake_file('about_photo');
 if ($about !== []) {
-    if (($about['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_INI_SIZE) {
-        fail(422, 'Foto "sobre" muito grande (limite de 15 MB).');
-    }
-    $saved = artist_save_upload($about, $slug, 'about');
-    if ($saved !== '') {
-        $data['about_photo'] = $saved;
-    }
+    $data['about_photo'] = intake_upload_or_fail($about, 'Foto "sobre"', $slug, 'about');
 } elseif ($mode === 'create') {
     unset($data['about_photo']);
 }
 
-// ---- Portfolio (repeated rows; keep existing files when not replaced) ----
-$portfolioFiles = intake_files('portfolio_file');
+// ---- Portfolio (repeated rows; each row may hold several photos) ----
 $portfolioCurrents = intake_list('portfolio_current');
 $portfolioAlts = intake_list('portfolio_alt');
 $portfolio = [];
-$slotCount = max(count($portfolioFiles), count($portfolioCurrents), count($portfolioAlts));
+$slotCount = max(count($portfolioCurrents), count($portfolioAlts));
+foreach (array_keys($portfolioSlots) as $slotIndex) {
+    $slotCount = max($slotCount, (int) $slotIndex + 1);
+}
 for ($i = 0; $i < $slotCount; $i++) {
-    $file = $portfolioFiles[$i] ?? null;
+    $files = $portfolioSlots[$i] ?? [];
     $alt = $portfolioAlts[$i] ?? '';
-    $src = '';
+    $alt = $alt !== '' ? $alt : 'Tatuagem do portfólio';
 
-    if ($file !== null) {
-        if (($file['error'] ?? 0) === UPLOAD_ERR_INI_SIZE) {
-            fail(422, 'Imagem de portfólio muito grande (limite de 15 MB).');
+    if ($files !== []) {
+        // This row replaced its photos: drop whatever was stored for the slot.
+        artist_delete_upload_group($slug, sprintf('portfolio-%02d', $i + 1));
+        foreach ($files as $k => $file) {
+            $baseName = $k === 0
+                ? sprintf('portfolio-%02d', $i + 1)
+                : sprintf('portfolio-%02d-%02d', $i + 1, $k + 1);
+            $portfolio[] = [
+                'src' => intake_upload_or_fail($file, 'Imagem de portfólio', $slug, $baseName),
+                'alt' => $alt,
+            ];
         }
-        $saved = artist_save_upload($file, $slug, sprintf('portfolio-%02d', $i + 1));
-        if ($saved !== '') {
-            $src = $saved;
-        }
-    }
-    if ($src === '' && $mode === 'update') {
-        $src = $portfolioCurrents[$i] ?? '';
-    }
-    if ($src === '') {
         continue;
     }
-    $portfolio[] = ['src' => $src, 'alt' => $alt !== '' ? $alt : 'Tatuagem do portfólio'];
+
+    if ($mode === 'update' && ($portfolioCurrents[$i] ?? '') !== '') {
+        $portfolio[] = ['src' => $portfolioCurrents[$i], 'alt' => $alt];
+    }
 }
 if ($portfolio !== []) {
     $data['portfolio'] = $portfolio;
@@ -355,8 +464,6 @@ if ($portfolio !== []) {
 
 // ---- Before/after (cover-ups) ----
 if ($hasCoberturas) {
-    $baBeforeFiles = intake_files('ba_before_file');
-    $baAfterFiles = intake_files('ba_after_file');
     $baBeforeCurrent = intake_list('ba_before_current');
     $baAfterCurrent = intake_list('ba_after_current');
     $baTitles = intake_list('ba_title');
@@ -371,26 +478,14 @@ if ($hasCoberturas) {
         $after = '';
 
         if ($beforeFile !== null) {
-            if (($beforeFile['error'] ?? 0) === UPLOAD_ERR_INI_SIZE) {
-                fail(422, 'Imagem de cobertura muito grande (limite de 15 MB).');
-            }
-            $saved = artist_save_upload($beforeFile, $slug, sprintf('cobertura-%02d-antes', $i + 1));
-            if ($saved !== '') {
-                $before = $saved;
-            }
+            $before = intake_upload_or_fail($beforeFile, 'Imagem de cobertura (antes)', $slug, sprintf('cobertura-%02d-antes', $i + 1));
         }
         if ($before === '' && $mode === 'update') {
             $before = $baBeforeCurrent[$i] ?? '';
         }
 
         if ($afterFile !== null) {
-            if (($afterFile['error'] ?? 0) === UPLOAD_ERR_INI_SIZE) {
-                fail(422, 'Imagem de cobertura muito grande (limite de 15 MB).');
-            }
-            $saved = artist_save_upload($afterFile, $slug, sprintf('cobertura-%02d-depois', $i + 1));
-            if ($saved !== '') {
-                $after = $saved;
-            }
+            $after = intake_upload_or_fail($afterFile, 'Imagem de cobertura (depois)', $slug, sprintf('cobertura-%02d-depois', $i + 1));
         }
         if ($after === '' && $mode === 'update') {
             $after = $baAfterCurrent[$i] ?? '';

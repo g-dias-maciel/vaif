@@ -86,6 +86,8 @@ register_shutdown_function(function () use (&$pids, $tmp, $docroot) {
     }
     exec('rm -rf ' . escapeshellarg($tmp) . ' 2>/dev/null');
     exec('rm -rf ' . escapeshellarg($docroot . '/artists/teste-artist') . ' 2>/dev/null');
+    exec('rm -rf ' . escapeshellarg($docroot . '/artists/multi-fotos') . ' 2>/dev/null');
+    exec('rm -rf ' . escapeshellarg($docroot . '/artists/foto-grande') . ' 2>/dev/null');
 });
 
 $mysqld = trim((string) shell_exec('command -v mysqld 2>/dev/null'));
@@ -143,7 +145,7 @@ $dbHost = "127.0.0.1;port=$dbPort";
 
 $pids['lp'] = (int) trim((string) shell_exec(sprintf(
     'DB_HOST=%s DB_NAME=vaif_lp_test DB_USER=%s DB_PASSWORD=%s ARTISTS_ADMIN_TOKEN=%s '
-    . 'php -S 127.0.0.1:%d -t %s %s > /dev/null 2>&1 & echo $!',
+    . 'php -d upload_max_filesize=20M -d post_max_size=64M -S 127.0.0.1:%d -t %s %s > /dev/null 2>&1 & echo $!',
     escapeshellarg($dbHost), escapeshellarg($dbUser), escapeshellarg($dbPass),
     escapeshellarg($adminToken),
     $lpPort, escapeshellarg($docroot), escapeshellarg("$docroot/router.php")
@@ -171,6 +173,11 @@ $pdo->prepare('INSERT INTO intake_tokens (token, label) VALUES (?, ?)')->execute
 $resp = fetch("$base/novo-artista/$inviteToken");
 assert_true($resp['status'] === 200, "/novo-artista/$inviteToken status {$resp['status']} (expected 200)");
 assert_contains($resp['body'], 'intake-form', 'form renders with valid token');
+assert_contains($resp['body'], 'name="portfolio_file[0][]"', 'portfolio file input present');
+assert_true(str_contains($resp['body'], 'multiple'), 'portfolio input allows selecting several photos at once');
+assert_true(substr_count($resp['body'], 'data-file-clear') >= 2, 'profile and "sobre" inputs ship a Remover control');
+assert_true(str_contains($resp['body'], 'form.js?v='), 'form.js is cache-busted');
+assert_true(str_contains($resp['body'], 'form.css?v='), 'form.css is cache-busted');
 
 // ---- Create a draft via multipart POST (with token + image) ----
 echo "Test: POST /api/artists/intake.php creates a draft\n";
@@ -245,12 +252,90 @@ assert_true(is_file($heroPath), "hero image exists on disk at $heroPath");
 $resp = fetch($base . $previewUrl);
 assert_contains($resp['body'], "/artists/$slug/media/hero.png", 'preview references the uploaded hero');
 
+// ---- Several photos can be picked in a single portfolio input ----
+echo "Test: a portfolio row accepts multiple photos at once\n";
+$multiToken = 'invite-multi-token-123';
+$pdo->prepare('INSERT INTO intake_tokens (token, label) VALUES (?, ?)')->execute([$multiToken, 'Multi']);
+
+$ch = curl_init("$base/api/artists/intake.php");
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_POST => true,
+    CURLOPT_TIMEOUT => 20,
+    CURLOPT_POSTFIELDS => [
+        'mode' => 'create',
+        'intake_token' => $multiToken,
+        'display_name' => 'Multi Fotos',
+        'instagram_handle' => 'multifotos',
+        'whatsapp_number' => '5511977777777',
+        'style' => 'Realismo',
+        'portfolio_alt[0]' => 'Leão, dragão e coruja',
+        'portfolio_current[0]' => '',
+        'portfolio_file[0][0]' => new CURLFile($imgPath, 'image/png', 'leao.png'),
+        'portfolio_file[0][1]' => new CURLFile($imgPath, 'image/png', 'dragao.png'),
+        'portfolio_file[0][2]' => new CURLFile($imgPath, 'image/png', 'coruja.png'),
+    ],
+]);
+$body = (string) curl_exec($ch);
+$status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+
+$multi = json_decode($body, true);
+assert_true($status === 200, "multi-photo create status $status (expected 200; got: $body)");
+assert_true(is_array($multi) && ($multi['slug'] ?? '') === 'multi-fotos', "multi-photo slug (got: " . ($multi['slug'] ?? '') . ")");
+$multiSlug = (string) ($multi['slug'] ?? '');
+foreach (['portfolio-01.png', 'portfolio-01-02.png', 'portfolio-01-03.png'] as $expected) {
+    assert_true(is_file("$docroot/artists/$multiSlug/media/$expected"), "$expected stored on disk");
+}
+$resp = fetch($base . (string) ($multi['preview_url'] ?? ''));
+foreach (['portfolio-01.png', 'portfolio-01-02.png', 'portfolio-01-03.png'] as $expected) {
+    assert_contains($resp['body'], "/artists/$multiSlug/media/$expected", "preview references $expected");
+}
+
+// ---- A photo above the 15 MB ceiling is rejected with a clear message ----
+echo "Test: a photo above 15 MB is rejected cleanly\n";
+$bigToken = 'invite-big-token-123';
+$pdo->prepare('INSERT INTO intake_tokens (token, label) VALUES (?, ?)')->execute([$bigToken, 'Grande']);
+$bigPath = "$tmp/big.png";
+file_put_contents($bigPath, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==') . str_repeat("\0", 16 * 1024 * 1024));
+
+$ch = curl_init("$base/api/artists/intake.php");
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_POST => true,
+    CURLOPT_TIMEOUT => 30,
+    CURLOPT_POSTFIELDS => [
+        'mode' => 'create',
+        'intake_token' => $bigToken,
+        'display_name' => 'Foto Grande',
+        'instagram_handle' => 'fotogrande',
+        'whatsapp_number' => '5511966666666',
+        'style' => 'Realismo',
+        'profile_photo' => new CURLFile($bigPath, 'image/png', 'grande.png'),
+    ],
+]);
+$body = (string) curl_exec($ch);
+$status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+
+$big = json_decode($body, true);
+assert_true($status === 422, "oversize photo status $status (expected 422; got: $body)");
+assert_true(is_array($big) && str_contains((string) ($big['error'] ?? ''), '15 MB'), 'oversize error mentions the 15 MB limit');
+$bigCount = (int) $pdo->query("SELECT COUNT(*) FROM artists WHERE slug = 'foto-grande'")->fetchColumn();
+assert_true($bigCount === 0, 'no artist row is created when an upload is rejected');
+
 // ---- Admin panel lists the draft + can mint a new invite link ----
 echo "Test: admin panel lists the draft artist\n";
 $resp = fetch("$base/artistas-admin/$adminToken");
 assert_true($resp['status'] === 200, "admin list status {$resp['status']} (expected 200)");
 assert_contains($resp['body'], 'Teste Artist', 'admin list shows artist name');
 assert_contains($resp['body'], 'Rascunho', 'admin list shows draft badge');
+
+echo "Test: admin edit form includes clearable photo controls\n";
+$resp = fetch("$base/artistas-admin/$adminToken/$artistId");
+assert_true($resp['status'] === 200, "admin edit status {$resp['status']} (expected 200)");
+assert_true(substr_count($resp['body'], 'data-file-clear') >= 2, 'admin edit form ships profile/sobre Remover controls');
+assert_true(str_contains($resp['body'], 'form.js?v='), 'admin edit form cache-busts form.js');
 
 echo "Test: admin panel can generate a new invite link\n";
 $ch = curl_init("$base/artistas-admin/$adminToken");
